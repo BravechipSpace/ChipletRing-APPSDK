@@ -9,6 +9,7 @@ import android.widget.TextView;
 
 import com.lm.sdk.LmAPILite;
 import com.lm.sdk.inter.IGoMoreListener;
+import com.lm.sdk.lmApiInter.IAdcBatteryListenerLite;
 import com.lm.sdk.lmApiInter.IAllDayStaminaListenerLite;
 import com.lm.sdk.lmApiInter.IHistoryRecordListenerLite;
 import com.lm.sdk.lmApiInter.ILongSleepTimeListenerLite;
@@ -127,6 +128,7 @@ public class AivelaProtocolActivity extends BaseActivity implements View.OnClick
         findViewById(R.id.bt_get_menstrual_prediction).setOnClickListener(this);
         // 五、工装测试（0xF2）
         findViewById(R.id.bt_get_mcu_id).setOnClickListener(this);
+        findViewById(R.id.bt_get_adc_battery).setOnClickListener(this);
         // 查看指令日志
         findViewById(R.id.tv_cmd_log_btn).setOnClickListener(this);
     }
@@ -284,6 +286,18 @@ public class AivelaProtocolActivity extends BaseActivity implements View.OnClick
                 public void onGetMcuId(String mcuId) {
                     //响应8字节转16位HEX字符串，长度不足回调空串
                     postView("\nMCU ID: " + (TextUtils.isEmpty(mcuId) ? "（空）" : mcuId));
+                }
+            });
+        }
+
+        // ==================== ADC+电量计同时读取（0x12/0x06，2026-11-23）====================
+        if (id == R.id.bt_get_adc_battery) {
+            postView("\n读取ADC+电量计");
+            LmAPILite.GET_ADC_BATTERY(new IAdcBatteryListenerLite() {
+                @Override
+                public void onAdcBatteryResult(int adcBatteryPercent, int adcVoltageMv, int gaugeBatteryPercent, int gaugeVoltageMv) {
+                    postView("\nADC电量:" + adcBatteryPercent + "%,ADC电压:" + adcVoltageMv
+                            + "mV,电量计电量:" + gaugeBatteryPercent + "%,电量计电压:" + gaugeVoltageMv + "mV");
                 }
             });
         }

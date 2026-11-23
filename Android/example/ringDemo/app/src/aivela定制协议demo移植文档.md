@@ -2,17 +2,17 @@
 
 > 本文档汇总 com.lomo.demo（demo app 模块）针对 aivela 定制协议的全部修改，另一个项目可按本文档直接复制。
 > 前提：使用本项目最新的 blelibrary（SDK 层改动见《aivela定制协议.md》）。
-> 协议版本：V0.9（新增睡眠期间体动数据 0x36/0x05 res_type=4、运动周期心率推送 Subcmd 0x01→0x02、`ISportListenerLite.onSport` 签名精简为2参；含 V0.7：历史记录心率拼包调整、读取MCU ID 0xF2/0x16；含 V0.6：运动模式删减；含 V0.5：久坐触发时间和重复模式指令 0x37/0x3A、0x37/0x3B；含 V0.4：删除全部历史记录指令 0x36/0x3、蓝牙名称长度上限 12→20、0xA0 绑定/连接请求删 timeMillis 且响应精简为固定 28 字节；含 V0.3：历史记录 Subcmd 调整、长睡 4 参数、电量推送 2 字节、佩戴检测/飞行模式/工作模式/异常日志/Shipmode）。
+> 协议版本：V0.9（新增睡眠期间体动数据 0x36/0x05 res_type=4、运动周期心率推送 Subcmd 0x01→0x02、`ISportListenerLite.onSport` 签名精简为2参；含 V0.7：历史记录心率拼包调整、读取MCU ID 0xF2/0x16；含 V0.6：运动模式删减；含 V0.5：久坐触发时间和重复模式指令 0x37/0x3A、0x37/0x3B；含 V0.4：删除全部历史记录指令 0x36/0x3、蓝牙名称长度上限 12→20、0xA0 绑定/连接请求删 timeMillis 且响应精简为固定 28 字节；含 V0.3：历史记录 Subcmd 调整、长睡 4 参数、电量推送 2 字节、佩戴检测/飞行模式/工作模式/异常日志/Shipmode；含 2026-11-23 V0.9 全量核对修正：时区15分钟制、ADC+电量计 0x12/0x06、无参 GET_GOMORE_SLEEP Data 8字节、测量状态处理补全、WRITE_MENSTRUAL_HISTORY BufferOverflow 修复）。
 
 ## 一、修改清单
 
 | 序号 | 文件 | 操作 | 说明 |
 |---|---|---|---|
-| 1 | `app/src/main/java/com/lomo/demo/activity/AivelaProtocolActivity.java` | 新增 | 测试页（15个入参输入框 + 13个按钮 + 指令日志对话框；V0.3 长睡改4参数；V0.5 新增久坐触发时间和重复模式） |
-| 2 | `app/src/main/res/layout/activity_aivela_protocol.xml` | 新增 | 测试页布局（四大分区标题栏；V0.3 长睡参数两行输入；V0.5 新增久坐触发模式/时长输入行及两个按钮） |
+| 1 | `app/src/main/java/com/lomo/demo/activity/AivelaProtocolActivity.java` | 新增 | 测试页（15个入参输入框 + 13个按钮 + 指令日志对话框；V0.3 长睡改4参数；V0.5 新增久坐触发时间和重复模式；V0.9 工装测试区块新增 ADC+电量计 0x12/0x06 按钮） |
+| 2 | `app/src/main/res/layout/activity_aivela_protocol.xml` | 新增 | 测试页布局（四大分区标题栏；V0.3 长睡参数两行输入；V0.5 新增久坐触发模式/时长输入行及两个按钮；V0.9 工装测试行新增 ADC+电量计按钮） |
 | 3 | `app/src/main/res/layout/dialog_cmd_log.xml` | 新增 | 指令日志全屏对话框布局 |
 | 4 | `app/src/main/AndroidManifest.xml` | 修改 | 注册 AivelaProtocolActivity |
-| 5 | `app/src/main/java/com/lomo/demo/activity/TestActivity.java` | 修改 | 跳转按钮 + V0.3 新增 7 个协议入口（佩戴检测/飞行模式/工作模式/异常日志读取/删除/Shipmode/复位测试）+ 电量推送充电状态显示 + V0.4 新增删除历史记录入口、APP_CONNECT 调用适配新签名 |
+| 5 | `app/src/main/java/com/lomo/demo/activity/TestActivity.java` | 修改 | 跳转按钮 + V0.3 新增 7 个协议入口（佩戴检测/飞行模式/工作模式/异常日志读取/删除/Shipmode/复位测试）+ 电量推送充电状态显示 + V0.4 新增删除历史记录入口、APP_CONNECT 调用适配新签名 + 2026-11-23：心率/血氧/温度 error 状态码"数字-文字"显示（新增 measureStatusCode/tempStatusCode）、血氧 resultData 显示文案修正（心率/血氧/温度）、温度 testing 实时显示 |
 | 6 | `app/src/main/res/layout/activity_test.xml` | 修改 | 添加 V0.3 七个协议按钮（"aivela定制协议"跳转按钮放最下面）+ V0.4 异常日志行追加"删除历史记录"按钮 |
 | 7 | `app/src/main/java/com/lomo/demo/application/App.java` | 修改 | `LmAPILite.init` 换成带 `ICMDLogListener` 的重载 |
 | 8 | `app/src/main/java/com/lomo/demo/activity/MainActivity.java` | 修改 | 删除 `import com.lm.sdk.LmAPI;`（LmAPI 类已删除，统一用 LmAPILite） |
@@ -22,7 +22,7 @@
 另一个项目直接整体替换为本项目的 blelibrary 即可，demo 层代码依赖以下 SDK 能力：
 
 - 接口：`com.lm.sdk.inter.ICMDLogListener`（指令日志回调）
-- Lite 系列接口（`com.lm.sdk.lmApiInter`）：`IHistoryRecordListenerLite`、`ISedentaryReminderListenerLite`、`IAllDayStaminaListenerLite`、`ILongSleepTimeListenerLite`、`ISportStatusPushListenerLite`、`IMenstrualHistoryListenerLite`、`IMenstrualPredictionListenerLite`、`IWearStatusListenerLite`（V0.3）、`IAirplaneModeListenerLite`（V0.3）、`IWorkModeListenerLite`（V0.3）、`IExceptionLogListenerLite`（V0.3）、`IDeleteHistoryListenerLite`（V0.4 新增）、`ISedentaryTriggerListenerLite`（V0.5 新增，久坐触发时间和重复模式 0x3A/0x3B）、`IBindConnectRefreshListenerLite`（已有，V0.4 回调数据类精简）、`IBatteryListenerLite`（已有，V0.3 签名变更）
+- Lite 系列接口（`com.lm.sdk.lmApiInter`）：`IHistoryRecordListenerLite`、`ISedentaryReminderListenerLite`、`IAllDayStaminaListenerLite`、`ILongSleepTimeListenerLite`、`ISportStatusPushListenerLite`、`IMenstrualHistoryListenerLite`、`IMenstrualPredictionListenerLite`、`IWearStatusListenerLite`（V0.3）、`IAirplaneModeListenerLite`（V0.3）、`IWorkModeListenerLite`（V0.3）、`IExceptionLogListenerLite`（V0.3）、`IDeleteHistoryListenerLite`（V0.4 新增）、`ISedentaryTriggerListenerLite`（V0.5 新增，久坐触发时间和重复模式 0x3A/0x3B）、`IBindConnectRefreshListenerLite`（已有，V0.4 回调数据类精简）、`IBatteryListenerLite`（已有，V0.3 签名变更）、`IAdcBatteryListenerLite`（2026-11-23 新增，ADC+电量计同时读取 0x12/0x06）
 - 数据类：`com.lm.sdk.mode.HistoryRecordLite`（V0.3 新增 wearStatus 字段）、`com.lm.sdk.mode.GoMoreSleep`（已有，V0.3 新增 reportTs 字段）、`com.lm.sdk.mode.SystemControlLiteBean`（已有，V0.4 按协议重写为 8 字段：固件版本、硬件版本、电量、充电状态、当前计步、自检标识、gomore授权、工作模式）
 - 老接口：`com.lm.sdk.inter.IGoMoreListener`（Gomore睡眠复用已有接口）
 - `LmAPILite` 方法：
@@ -51,6 +51,7 @@
   - `APP_BIND(IBindConnectRefreshListenerLite)` / `APP_CONNECT(IBindConnectRefreshListenerLite)`（0xA0/0x0、0xA0/0x1，已有，V0.4 删除 timeMillis 入参，请求时间由 SDK 内部取系统当前时间；响应 Data 固定 28 字节，解析为精简后的 SystemControlLiteBean）
   - `Set_BlueTooth_Name(String, ISystemControlListenerLite)` / `Get_BlueTooth_Name(ISystemControlListenerLite)`（0x37/0x3、0x37/0x4，已有，V0.4 蓝牙名称长度上限由 12 改为 20，设置成功后设备 1s 自动断开并以新名称重新广播，demo 调用代码无需改动）
   - `GET_BATTERY(byte, IBatteryListenerLite)`（已有，V0.3 电量推送 Data 改 2 字节，`battery_push(electricity, chargingStatus)` 签名变更，旧固件 1 字节时 chargingStatus 回调 -1）
+  - `GET_ADC_BATTERY(IAdcBatteryListenerLite)`（2026-11-23 新增，0x12/0x06 ADC+电量计同时读取，请求 0 字节，响应 6 字节：ADC电量 uint8 + ADC电压 uint16小端 mV + 电量计电量 uint8 + 电量计电压 uint16小端 mV，回调 `onAdcBatteryResult(adcBatteryPercent, adcVoltageMv, gaugeBatteryPercent, gaugeVoltageMv)`）
 - 工具类：`com.lm.sdk.utils.ImageSaverUtil.saveImageToInternalStorage(Context, String, String, String, boolean)`（已有）
 
 ## 三、新增文件（直接复制全文）
@@ -1681,3 +1682,4 @@ import com.lm.sdk.LmAPI;  // 删除此行
   - **SDK 层（LmAPILite.java）**：① `START_SPORT()` 删除运动类型参数（请求 Data 2→0 字节），调用签名变为 `START_SPORT(listener)`；② 周期主动推送 Data 8→1 字节（仅心率），`onSport(1, 0, heart, 0, 0)` 步数/卡路里/时间填0；③ 删除 `HIS_SPORT()` 漏点续传方法（0x38/0x2）及解析分支；④ 删除被动停止运动推送解析及 SDK 自动应答（0x38/0x4）
   - **Demo 层（TestActivity.java）**：① `START_SPORT` 调用去掉运动类型参数；② 删除"漏点续传"按钮（`bt_his_sport`）的注册、onClick 分支及 activity_test.xml 中对应 Button；③ `ISportListenerLite.onSport` 回调删除 sportType=2（漏点续传）/4（被动停止）分支，周期推送仅显示心率
 - 2026-11-20：按协议 V0.9 更新（已按 V0.3~V0.7 完成移植的项目需同步以下修改）：<br>1. **SDK 依赖变更**：① `ISportListenerLite.onSport` 签名由 5 参 `(sportType, step, heart, calorie, time)` 精简为 2 参 `(sportType, heart)`（sportType=1 时 heart 为心率；sportType=0/3 时 heart 为执行结果 0失败 1成功 2文件数量已满）；② `IGoMoreListener` 新增回调 `movementOfSleep(GoMoreMovement)`（睡眠期间体动数据，res_type=4）；③ 新增数据类 `com.lm.sdk.mode.GoMoreMovement`（reportTs/startTs/endTs/packNum/packNo/movementNum/movements，movements 每项代表5分钟内体动状态：-1无效 0静止 1轻度 2中度 3剧烈）<br>2. **Demo 层（TestActivity.java）**：`ISportListenerLite.onSport` 实现改为 2 参签名（sportType=1 显示心率，sportType=0/3 显示结果文案）<br>3. **Demo 层（AivelaProtocolActivity.java）**：`goMoreListener` 补 `movementOfSleep` 回调（显示包序、报告时间、起止时间及体动状态文案，并保存到 LM/GoMoreSleepLog.txt），import 区新增 `com.lm.sdk.mode.GoMoreMovement`
+- 2026-11-23：对照协议 V0.9 全量核对修正（已按此前版本完成移植的项目需同步以下修改）：<br>1. **SDK 依赖变更**：① 新增 `GET_ADC_BATTERY(IAdcBatteryListenerLite)`（0x12/0x06 ADC+电量计同时读取）及回调接口 `IAdcBatteryListenerLite`（`onAdcBatteryResult`：ADC电量%、ADC电压mV、电量计电量%、电量计电压mV）；② `TimeUtils` 新增 `getTimeZone15Min()`（协议时区字段单位15分钟、-48至+48，东八区0x20=32），`SYNC_TIME`/`APP_BIND`/`APP_CONNECT` 时区字段改用，demo 调用方式无变化；③ 无参 `GET_GOMORE_SLEEP(listener)` 请求 Data 由 1 字节改为 8 字节（起始+结束时间戳全 0 = 获取缓存内全部数据），方法签名不变<br>2. **Demo 层（TestActivity.java）**：① 心率/血氧/温度 3 处 `error` 回调状态码显示改为"数字-文字"格式（类内新增静态方法 `measureStatusCode(int)`：0未佩戴/1佩戴/2充电不允许采集/3采集中/4繁忙不执行/5数据采集超时，`tempStatusCode(int)`：0测量中/1测量完成/2未佩戴测量失败/3繁忙不执行/4充电中不执行/5温度值无效测量失败）；② 血氧 `IBloodOxygenListenerLite.resultData` 显示文案修正（旧协议遗留参数名"血氧/灌注度/进度"改为实际语义"心率/血氧/温度"，温度为 0.01℃ 原始值，SDK 回调签名本就是 `resultData(heartRate, bloodOxygen, temperature)` 无需改签名）；③ 温度 `ITempListenerLite.testing` 回调补实时显示（原空实现导致测量中推送不显示）<br>3. **Demo 层（AivelaProtocolActivity.java + activity_aivela_protocol.xml）**：工装测试区块"读取MCU ID(0xF2/0x16)"按钮行新增 `bt_get_adc_battery` 按钮"ADC+电量计(0x12/0x06)"，onClick 调用 `LmAPILite.GET_ADC_BATTERY` 显示四项数值（ADC电量%、ADC电压mV、电量计电量%、电量计电压mV），import 区新增 `com.lm.sdk.lmApiInter.IAdcBatteryListenerLite`<br>4. **SDK 修复同步说明（demo 调用无需改码）**：① `WRITE_MENSTRUAL_HISTORY` 组帧 ByteBuffer 分配 `1+8n`→`2+8n`（漏算组数字节，n≥1 时抛 BufferOverflowException）；② 血氧 0x32 结果响应新增状态 0x05（数据采集超时）error 回调；③ 心率 0x31 状态 0x05 超时回调 code 由 4 修正为 5；④ RR 间期改无符号读取（getShort & 0xFFFF）

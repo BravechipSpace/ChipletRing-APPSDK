@@ -640,8 +640,9 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
                 }
 
                 @Override
-                public void resultData(int bloodOxygen, int perfusion,int progress) {
-                    postView("\n血氧：" + bloodOxygen + ",灌注度：" + perfusion + "%"+ ",进度：" + progress);
+                public void resultData(int heartRate, int bloodOxygen, int temperature) {
+                    //V0.9修正：实际语义为心率/血氧/温度（温度0.01℃原始值）
+                    postView("\n心率：" + heartRate + ",血氧：" + bloodOxygen + "%,温度(0.01℃)：" + temperature);
                 }
 
                 @Override
@@ -651,7 +652,7 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
 
                 @Override
                 public void error(int code, String message) {
-                    postView("\nerror：" + code );
+                    postView("\nerror：" + measureStatusCode(code));
                 }
 
                 @Override
@@ -697,7 +698,7 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
 
                 @Override
                 public void error(int code, String message) {
-                    postView("\n测量心率错误：" + code);
+                    postView("\n测量心率错误：" + measureStatusCode(code));
                 }
 
                 @Override
@@ -767,12 +768,13 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
 
                 @Override
                 public void testing(int temp) {
-
+                    //V0.9补充：测量中实时推送显示
+                    postView("\n测量中温度:" + temp);
                 }
 
                 @Override
                 public void error(int code) {
-                    postView("\nerror:" + code);
+                    postView("\nerror:" + tempStatusCode(code));
                 }
             });
         }
@@ -1188,6 +1190,38 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
             return Integer.parseInt(text.trim());
         } catch (NumberFormatException e) {
             return -1;
+        }
+    }
+
+    /**
+     * 心率/血氧测量error状态码文案（V0.9协议）
+     * 0未佩戴 1佩戴 2充电不允许采集 3采集中 4繁忙不执行 5数据采集超时
+     */
+    private static String measureStatusCode(int code) {
+        switch (code) {
+            case 0: return "0-未佩戴";
+            case 1: return "1-佩戴";
+            case 2: return "2-充电不允许采集";
+            case 3: return "3-采集中";
+            case 4: return "4-繁忙不执行";
+            case 5: return "5-数据采集超时";
+            default: return code + "-未知";
+        }
+    }
+
+    /**
+     * 温度测量error状态码文案（V0.9协议）
+     * 0测量中 1测量完成 2未佩戴测量失败 3繁忙不执行 4充电中不执行 5温度值无效测量失败
+     */
+    private static String tempStatusCode(int code) {
+        switch (code) {
+            case 0: return "0-测量中";
+            case 1: return "1-测量完成";
+            case 2: return "2-未佩戴测量失败";
+            case 3: return "3-繁忙不执行";
+            case 4: return "4-充电中不执行";
+            case 5: return "5-温度值无效测量失败";
+            default: return code + "-未知";
         }
     }
 }
