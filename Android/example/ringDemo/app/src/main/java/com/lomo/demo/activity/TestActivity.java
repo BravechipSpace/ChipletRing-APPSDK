@@ -57,6 +57,7 @@ import com.lm.sdk.mode.GoMoreSleep;
 import com.lm.sdk.mode.SystemControlLiteBean;
 import com.lm.sdk.utils.BLEUtils;
 import com.lm.sdk.utils.ImageSaverUtil;
+import com.lm.sdk.utils.TimeUtils;
 import com.lm.sdk.utils.UtilSharedPreference;
 import com.lomo.demo.GsonUtils;
 import com.lomo.demo.R;
@@ -72,6 +73,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.TimeZone;
 
 
 public class TestActivity extends BaseActivity implements IResponseListenerLite, View.OnClickListener {
@@ -485,7 +487,7 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
     public void onClick(View view) {
         if(view.getId()==R.id.bt_app_bind){
             postView("\nAPP_BIND");
-            LmAPILite.APP_BIND( new IBindConnectRefreshListenerLite() {
+            LmAPILite.APP_BIND(TimeUtils.getTimeWithZone(), TimeUtils.getTimeZone15Min(), new IBindConnectRefreshListenerLite() {
                 @Override
                 public void appBind(SystemControlLiteBean systemControlBean) {
                     postView("\nappBind:"+systemControlBean);
@@ -506,7 +508,7 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
 
             if(view.getId()==R.id.bt_app_connect){
                 postView("\nAPP_CONNECT");
-                LmAPILite.APP_CONNECT(new IBindConnectRefreshListenerLite() {
+                LmAPILite.APP_CONNECT(TimeUtils.getTimeWithZone(), TimeUtils.getTimeZone15Min(), new IBindConnectRefreshListenerLite() {
                     @Override
                     public void appBind(SystemControlLiteBean systemControlBean) {
 
@@ -540,8 +542,10 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
             });
         }
         if(view.getId()==R.id.bt_sync_time){
-            postView("\n开始同步时间");
-            LmAPILite.SYNC_TIME_ZONE((byte) 8, new ISyncTimeListenerLite() {
+            //获取手机当前时区偏移（含夏令时），转为小时
+            int zoneHours = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / (60 * 60 * 1000);
+            postView("\n开始同步时间，时区=" + zoneHours);
+            LmAPILite.SYNC_TIME_ZONE((byte) zoneHours, new ISyncTimeListenerLite() {
                 @Override
                 public void syncTime(boolean updateTime, long timeStamp, long timeZone) {
                     postView("\n同步时间");
