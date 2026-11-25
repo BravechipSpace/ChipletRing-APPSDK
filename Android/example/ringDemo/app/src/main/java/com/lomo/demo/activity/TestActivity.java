@@ -542,13 +542,12 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
             });
         }
         if(view.getId()==R.id.bt_sync_time){
-            //获取手机当前时区偏移（含夏令时），转为小时
-            int zoneHours = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / (60 * 60 * 1000);
-            postView("\n开始同步时间，时区=" + zoneHours);
-            LmAPILite.SYNC_TIME_ZONE((byte) zoneHours, new ISyncTimeListenerLite() {
+            byte zone15Min = TimeUtils.getTimeZone15Min();
+            postView("\n开始同步时间，时区(15min单位)=" + zone15Min + "(小时=" + zone15Min / 4 + ")");
+            LmAPILite.SYNC_TIME_ZONE(zone15Min, new ISyncTimeListenerLite() {
                 @Override
                 public void syncTime(boolean updateTime, long timeStamp, long timeZone) {
-                    postView("\n同步时间");
+                    postView("\n同步时间成功, timeStamp=" + timeStamp + ", timeZone=" + timeZone);
                 }
             });
         }
