@@ -7,8 +7,8 @@ android {
         applicationId "com.lomo.demo.aivela"
         minSdkVersion 27
         targetSdkVersion 35
-        versionCode 19
-        versionName "2.1.8"//禅道bug修改
+        versionCode 20
+        versionName "2.1.9"//GoMoreSleep V1.0新增：卧床时间（uint32秒）
 
         applicationVariants.all { variant ->
             variant.outputs.all {
