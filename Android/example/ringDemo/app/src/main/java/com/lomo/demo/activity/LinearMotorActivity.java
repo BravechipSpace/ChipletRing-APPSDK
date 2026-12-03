@@ -15,7 +15,9 @@ import com.lm.sdk.LmAPILite;
 import com.lm.sdk.lmApiInter.IConfigVibrationControlListenerLite;
 import com.lm.sdk.lmApiInter.ILinearMotorCountListenerLite;
 import com.lm.sdk.lmApiInter.ILinearMotorTargetListenerLite;
+import com.lm.sdk.lmApiInter.ILuckyNumberListenerLite;
 import com.lm.sdk.lmApiInter.IMinCountIntervalListenerLite;
+import com.lm.sdk.lmApiInter.ITimestampCountListenerLite;
 import com.lm.sdk.lmApiInter.IVibrationConfigListenerLite;
 import com.lm.sdk.lmApiInter.IVibrationControlListenerLite;
 import com.lomo.demo.R;
@@ -38,6 +40,8 @@ public class LinearMotorActivity extends BaseActivity implements View.OnClickLis
     EditText etVibrationConfigIndex;
     /** 最小计数间隔输入框，取值12~15（光之萤火） */
     EditText etMinCountInterval;
+    /** 幸运数字输入框，21个逗号分隔（0-65535，光之萤火） */
+    EditText etLuckyNumbers;
     /** 振动配置动态行容器 */
     LinearLayout llVibrationConfigRows;
     /** 振动配置行容器外层滚动视图 */
@@ -81,6 +85,11 @@ public class LinearMotorActivity extends BaseActivity implements View.OnClickLis
         findViewById(R.id.bt_stop_vibration_by_config).setOnClickListener(this);
         findViewById(R.id.bt_set_min_count_interval).setOnClickListener(this);
         findViewById(R.id.bt_get_min_count_interval).setOnClickListener(this);
+        // 光之萤火：幸运数字、时间戳累计计数次数
+        etLuckyNumbers = findViewById(R.id.et_lucky_numbers);
+        findViewById(R.id.bt_set_lucky_number).setOnClickListener(this);
+        findViewById(R.id.bt_get_lucky_number).setOnClickListener(this);
+        findViewById(R.id.bt_get_timestamp_count).setOnClickListener(this);
     }
 
     /**
@@ -391,6 +400,85 @@ public class LinearMotorActivity extends BaseActivity implements View.OnClickLis
                 @Override
                 public void getMinCountIntervalResult(int interval) {
                     postView("\n最小计数间隔: " + interval);
+                }
+            });
+        }
+
+        // ==================== 设置21个幸运数字（Subcmd=0x10）-光之萤火 ====================
+        if (id == R.id.bt_set_lucky_number) {
+            // 解析输入框：21个逗号分隔的数字（0-65535，uint16）
+            String input = etLuckyNumbers.getText().toString().trim();
+            if (TextUtils.isEmpty(input)) {
+                postView("\n请先输入21个幸运数字（0-65535，逗号分隔）");
+                return;
+            }
+            String[] parts = input.split(",");
+            if (parts.length != 21) {
+                postView("\n输入错误：需要21个数字，逗号分隔，当前" + parts.length + "个");
+                return;
+            }
+            int[] luckyNumbers = new int[21];
+            try {
+                for (int i = 0; i < parts.length; i++) {
+                    int value = Integer.parseInt(parts[i].trim());
+                    if (value < 0 || value > 65535) {
+                        postView("\n输入错误：第" + (i + 1) + "个数字" + value + "超出0-65535范围");
+                        return;
+                    }
+                    luckyNumbers[i] = value;
+                }
+            } catch (NumberFormatException e) {
+                postView("\n输入错误：存在非法数字，请检查格式");
+                return;
+            }
+            postView("\n设置21个幸运数字: " + input);
+            LmAPILite.SET_LUCKY_NUMBERS(luckyNumbers, new ILuckyNumberListenerLite() {
+                @Override
+                public void onSetLuckyNumberResult(boolean success) {
+                    postView("\n设置幸运数字结果: " + (success ? "成功" : "失败"));
+                }
+
+                @Override
+                public void onGetLuckyNumberResult(int[] luckyNumbers) {
+                    // 设置操作不会触发此回调
+                }
+            });
+        }
+
+        // ==================== 读取21个幸运数字（Subcmd=0x11）-光之萤火 ====================
+        if (id == R.id.bt_get_lucky_number) {
+            postView("\n读取21个幸运数字");
+            LmAPILite.GET_LUCKY_NUMBERS(new ILuckyNumberListenerLite() {
+                @Override
+                public void onSetLuckyNumberResult(boolean success) {
+                    // 读取操作不会触发此回调
+                }
+
+                @Override
+                public void onGetLuckyNumberResult(int[] luckyNumbers) {
+                    StringBuilder sb = new StringBuilder();
+                    for (int i = 0; i < luckyNumbers.length; i++) {
+                        if (i > 0) {
+                            sb.append(",");
+                        }
+                        sb.append(luckyNumbers[i]);
+                    }
+                    postView("\n幸运数字(" + luckyNumbers.length + "个): " + sb);
+                }
+            });
+        }
+
+        // ==================== 获取时间戳累计计数次数（0x36/0x31）-光之萤火定制 ====================
+        if (id == R.id.bt_get_timestamp_count) {
+            postView("\n获取时间戳累计计数次数");
+            LmAPILite.GET_TIMESTAMP_COUNT(new ITimestampCountListenerLite() {
+                @Override
+                public void onGetTimestampCountResult(int count, long[] timestamps, int[] counts) {
+                    postView("\n时间戳累计计数次数（" + count + "套）:");
+                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.CHINA);
+                    for (int i = 0; i < count; i++) {
+                        postView("\n[" + (i + 1) + "] " + sdf.format(new java.util.Date(timestamps[i] * 1000)) + " → " + counts[i] + "次");
+                    }
                 }
             });
         }

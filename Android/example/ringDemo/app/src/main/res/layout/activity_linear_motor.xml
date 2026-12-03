@@ -24,8 +24,7 @@
     <TextView
         android:id="@+id/tv_result"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="300dp"
         android:text="数据区域"
         android:scrollbars="vertical"
         android:padding="10dp"
@@ -35,7 +34,9 @@
 
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -299,6 +300,57 @@
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
                     android:text="读取最小计数间隔(0x0F)"
+                    android:textSize="12sp"
+                    android:textColor="@color/white"
+                    android:background="@drawable/button_bg_state"/>
+            </LinearLayout>
+
+            <!-- 幸运数字输入行（含逗号，禁止inputType=number）-光之萤火 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+                <EditText
+                    android:id="@+id/et_lucky_numbers"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:hint="21个幸运数字(0-65535)，逗号分隔"
+                    android:inputType="text"
+                    android:textSize="12sp"/>
+                <Button
+                    android:id="@+id/bt_set_lucky_number"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="设置幸运数字(0x83/0x10)"
+                    android:textSize="12sp"
+                    android:textColor="@color/white"
+                    android:background="@drawable/button_bg_state"/>
+            </LinearLayout>
+
+            <!-- 读取幸运数字 / 时间戳累计计数次数（光之萤火） -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="30dp"
+                android:layout_marginTop="5dp"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/bt_get_lucky_number"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:text="读取幸运数字(0x83/0x11)"
+                    android:textSize="12sp"
+                    android:textColor="@color/white"
+                    android:background="@drawable/button_bg_state"/>
+                <Button
+                    android:id="@+id/bt_get_timestamp_count"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:text="时间戳计数(0x36/0x31)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
