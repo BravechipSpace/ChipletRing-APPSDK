@@ -7,8 +7,8 @@ android {
         applicationId "com.lomo.demo"
         minSdkVersion 27
         targetSdkVersion 35
-        versionCode 13
-        versionName "2.1.2"//光之萤火新增幸运数字
+        versionCode 14
+        versionName "2.1.3"//页面增加日志，按钮增加指令说明
 
         applicationVariants.all { variant ->
             variant.outputs.all {
@@ -99,6 +99,8 @@ dependencies {
 //    implementation 'com.squareup.retrofit2:adapter-rxjava:2.3.0'
 
     implementation "com.tencent.bugly:crashreport:latest.release"
+    //native崩溃上报：SDK蓝牙栈为native实现，纯Java版Bugly抓不到native崩溃堆栈（后台只留空记录）
+    implementation "com.tencent.bugly:nativecrashreport:latest.release"
     implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
     implementation 'org.ligboy.retrofit2:converter-fastjson-android:2.1.0'
     implementation 'com.squareup.retrofit2:adapter-rxjava:2.3.0'

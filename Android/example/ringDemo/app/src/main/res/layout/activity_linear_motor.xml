@@ -19,6 +19,16 @@
             android:textSize="18sp"
             android:layout_centerInParent="true"
             android:textColor="@color/white"/>
+        <TextView
+            android:id="@+id/tv_cmd_log_btn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="查看日志"
+            android:textSize="14sp"
+            android:layout_centerVertical="true"
+            android:layout_marginRight="10dp"
+            android:layout_alignParentRight="true"
+            android:textColor="@color/white"/>
     </RelativeLayout>
 
     <TextView
@@ -85,7 +95,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="读取振动配置(0x06)"
+                    android:text="读取振动配置(8306)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
@@ -94,7 +104,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="设置振动配置(0x07)"
+                    android:text="设置振动配置(8307)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
@@ -111,7 +121,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="立即振动(0x04)"
+                    android:text="立即振动(8304)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
@@ -120,7 +130,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="停止振动(0x05)"
+                    android:text="停止振动(8305)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
@@ -159,7 +169,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="读取目标值(0x08)"
+                    android:text="读取目标值(8308)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
@@ -168,7 +178,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="设置目标值(0x09)"
+                    android:text="设置目标值(8309)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
@@ -185,7 +195,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="读取计数值(0x0A)"
+                    android:text="读取计数值(830A)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
@@ -194,7 +204,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="清空计数值(0x0B)"
+                    android:text="清空计数值(830B)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
@@ -264,7 +274,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="立即振动按配置(0x0C)"
+                    android:text="立即振动按配置(830C)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
@@ -273,7 +283,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="停止振动(0x0D)"
+                    android:text="停止振动(830D)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
@@ -290,7 +300,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="配置最小计数间隔(0x0E)"
+                    android:text="配置最小计数间隔(830E)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
@@ -299,7 +309,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="读取最小计数间隔(0x0F)"
+                    android:text="读取最小计数间隔(830F)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
@@ -324,7 +334,7 @@
                     android:id="@+id/bt_set_lucky_number"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="设置幸运数字(0x83/0x10)"
+                    android:text="设置幸运数字(8310)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
@@ -341,7 +351,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="读取幸运数字(0x83/0x11)"
+                    android:text="读取幸运数字(8311)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
@@ -350,7 +360,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="时间戳计数(0x36/0x31)"
+                    android:text="时间戳计数(3631)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>

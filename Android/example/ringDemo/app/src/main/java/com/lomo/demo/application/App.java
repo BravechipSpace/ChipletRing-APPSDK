@@ -4,6 +4,7 @@ import android.app.Application;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
 import android.content.Context;
+import android.os.Environment;
 import android.os.Process;
 import android.util.Log;
 
@@ -13,6 +14,7 @@ import com.lm.sdk.library.AppConfig;
 import com.lm.sdk.mode.BleDeviceInfo;
 import com.lm.sdk.utils.BLEUtils;
 import com.lomo.demo.adapter.DeviceBean;
+import com.lomo.demo.utils.CmdLogManager;
 import com.tencent.bugly.crashreport.CrashReport;
 
 import java.io.File;
@@ -37,7 +39,9 @@ public class App extends Application {
     public void onCreate() {
         super.onCreate();
         app = this;
-        LmAPILite.init(this);
+        //全局指令日志监听：App启动注册一次，切换页面日志不丢失；
+        //各页面右上角"查看日志"共用CmdLogManager的日志缓冲和对话框
+        LmAPILite.init(this, CmdLogManager.getInstance().listener);
         LmAPILite.setDebug(true);
         AppConfig.setOverseas(false);
         BLEUtils.contentTitle="ChipletRing Demo";
@@ -49,8 +53,10 @@ public class App extends Application {
     }
 
     /**
-     * 兜底崩溃日志：与ImageSaverUtil.saveImageToInternalStorage同目录（FileUtil.getSDPath(context,"LM")），
-     * 文件管理器可直接找到。崩溃后进程即将被杀，这里必须同步写入，不能走ImageSaverUtil的异步线程。
+     * 兜底崩溃日志：写入公共Download/LM目录（app已申请所有文件访问权限，File API可直接写），
+     * 文件管理器可直接找到、卸载重装不丢失；SDK的FileUtil.getSDPath在Android10+返回应用专属
+     * 外部目录（Android/data下），重装即删且普通文件管理器看不到，故不再使用。
+     * 崩溃后进程即将被杀，这里必须同步写入，不能走ImageSaverUtil的异步线程。
      */
     private void installCrashFileLogger() {
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
@@ -62,7 +68,9 @@ public class App extends Application {
                     StringWriter sw = new StringWriter();
                     e.printStackTrace(new PrintWriter(sw));
                     String content = "\n==== " + time + " thread=" + t.getName() + " ====\n" + sw;
-                    File dir = new File(com.lm.sdk.utils.FileUtil.getSDPath(app, "LM"));
+                    //优先写公共Download/LM，失败（无存储权限等）回退应用专属外部目录
+                    File dir = new File(Environment.getExternalStoragePublicDirectory(
+                            Environment.DIRECTORY_DOWNLOADS), "LM");
                     if (!dir.exists()) {
                         dir.mkdirs();
                     }
@@ -91,7 +99,8 @@ public class App extends Application {
      */
     public static String readCrashLog() {
         try {
-            File file = new File(com.lm.sdk.utils.FileUtil.getSDPath(app, "LM"), CRASH_LOG_FILE);
+            File file = new File(Environment.getExternalStoragePublicDirectory(
+                    Environment.DIRECTORY_DOWNLOADS), "LM/" + CRASH_LOG_FILE);
             if (!file.exists()) {
                 return "";
             }

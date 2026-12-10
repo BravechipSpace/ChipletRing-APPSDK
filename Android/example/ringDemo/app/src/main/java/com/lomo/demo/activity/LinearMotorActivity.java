@@ -22,6 +22,7 @@ import com.lm.sdk.lmApiInter.IVibrationConfigListenerLite;
 import com.lm.sdk.lmApiInter.IVibrationControlListenerLite;
 import com.lomo.demo.R;
 import com.lomo.demo.base.BaseActivity;
+import com.lomo.demo.utils.CmdLogManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,6 +57,8 @@ public class LinearMotorActivity extends BaseActivity implements View.OnClickLis
         setContentView(R.layout.activity_linear_motor);
 
         tv_result = findViewById(R.id.tv_result);
+        //标题栏"查看日志"：全局指令日志对话框
+        findViewById(R.id.tv_cmd_log_btn).setOnClickListener(this);
         etTargetValue = findViewById(R.id.et_target_value);
         etVibrationConfigIndex = findViewById(R.id.et_vibration_config_index);
         etMinCountInterval = findViewById(R.id.et_min_count_interval);
@@ -168,6 +171,11 @@ public class LinearMotorActivity extends BaseActivity implements View.OnClickLis
     @Override
     public void onClick(View view) {
         int id = view.getId();
+
+        // ==================== 标题栏"查看日志" ====================
+        if (id == R.id.tv_cmd_log_btn) {
+            CmdLogManager.getInstance().show(this);
+        }
 
         // ==================== 添加振动配置输入行 ====================
         if (id == R.id.bt_add_vibration_config_row) {

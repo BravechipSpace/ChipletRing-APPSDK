@@ -56,6 +56,7 @@ import com.lomo.demo.GsonUtils;
 import com.lomo.demo.R;
 
 import com.lomo.demo.adapter.DeviceBean;
+import com.lomo.demo.utils.CmdLogManager;
 import com.lomo.demo.application.App;
 import com.lomo.demo.base.BaseActivity;
 
@@ -173,6 +174,7 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
         findViewById(R.id.bt_setBluttoothName).setOnClickListener(this);
         findViewById(R.id.bt_getBluttoothName).setOnClickListener(this);
         findViewById(R.id.tv_connect).setOnClickListener(this);
+        findViewById(R.id.tv_cmd_log_btn).setOnClickListener(this);
         findViewById(R.id.bt_setCollection).setOnClickListener(this);
         findViewById(R.id.btn_getCollection).setOnClickListener(this);
         findViewById(R.id.bt_get_page2).setOnClickListener(this);
@@ -731,6 +733,11 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
         if(view.getId()==R.id.tv_connect) {
 
             BLEUtils.connectLockByBLE(TestActivity.this, bluetoothDevice);
+        }
+
+        //标题栏"查看日志"：弹出全屏指令日志对话框（全局共用CmdLogManager）
+        if(view.getId()==R.id.tv_cmd_log_btn) {
+            CmdLogManager.getInstance().show(this);
         }
 
 

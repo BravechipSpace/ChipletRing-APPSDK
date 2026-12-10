@@ -76,7 +76,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="设置空置时间(0x05)"
+                    android:text="设置空置时间(8405)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
@@ -85,7 +85,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="读取空置时间(0x06)"
+                    android:text="读取空置时间(8406)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
@@ -102,7 +102,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="休眠Touch(0x07)"
+                    android:text="休眠Touch(8407)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>
@@ -111,7 +111,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="唤醒Touch(0x08)"
+                    android:text="唤醒Touch(8408)"
                     android:textSize="12sp"
                     android:textColor="@color/white"
                     android:background="@drawable/button_bg_state"/>

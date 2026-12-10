@@ -161,7 +161,7 @@
             android:layout_width="match_parent"
             android:layout_marginTop="5dp"
             android:layout_height="30dp"
-            android:text="获取睡眠数据"
+            android:text="获取睡眠数据(3605)"
             android:textSize="14sp"
             android:textColor="@color/white"
             android:background="@drawable/button_bg_state"/>
