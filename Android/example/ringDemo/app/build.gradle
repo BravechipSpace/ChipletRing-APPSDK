@@ -8,7 +8,7 @@ android {
         minSdkVersion 27
         targetSdkVersion 35
         versionCode 20
-        versionName "2.1.9"//GoMoreSleep V1.0新增：卧床时间（uint32秒）
+        versionName "2.1.9"// vivo X300 Ultra OTA修复：OTA路径GATT回调直调，规避同action系统广播101条限制
 
         applicationVariants.all { variant ->
             variant.outputs.all {
