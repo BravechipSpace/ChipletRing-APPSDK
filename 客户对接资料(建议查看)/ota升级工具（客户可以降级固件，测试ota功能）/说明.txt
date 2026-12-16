@@ -1,0 +1,4 @@
+1.nordic固件请去nRF Connect应用
+2.phy固件请去应用市场下载PhyOTA应用
+3.Ambiq_AMOTA_1.0.1(阿波罗固件专用)
+4.如ota应用无法下载，或者需要降级的固件，联系FAE获取

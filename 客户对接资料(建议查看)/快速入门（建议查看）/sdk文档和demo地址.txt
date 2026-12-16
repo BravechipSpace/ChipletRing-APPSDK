@@ -1,0 +1,3 @@
+sdk文档：https://yongxin.gitbook.io/yongxin-docs/documentation
+demo地址：https://github.com/BravechipSpace/ChipletRing-APPSDK/tree/main
+sdk下载地址是在github的release里
