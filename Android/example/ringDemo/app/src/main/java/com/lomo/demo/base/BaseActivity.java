@@ -57,6 +57,16 @@ public class BaseActivity extends AppCompatActivity implements IResponseListener
         ActManager.getAppManager().addActivity(this);
     }
 
+    @Override
+    protected void onPostCreate(@Nullable Bundle savedInstanceState) {
+        super.onPostCreate(savedInstanceState);
+        // 标题栏左上角返回键（布局含tv_back时自动绑定；onPostCreate时setContentView已完成）
+        View backBtn = findViewById(R.id.tv_back);
+        if (backBtn != null) {
+            backBtn.setOnClickListener(v -> finish());
+        }
+    }
+
     /**
      * 绑定"复制数据区域/清除数据区域"按钮（布局中id固定为bt_copy_data/bt_clear_data），
      * 布局未加这两个按钮时静默跳过

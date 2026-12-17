@@ -21,6 +21,16 @@
             android:layout_centerInParent="true"
             android:textColor="@color/white"/>
         <TextView
+            android:id="@+id/tv_back"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="&lt; 返回"
+            android:textSize="14sp"
+            android:layout_centerVertical="true"
+            android:layout_marginLeft="10dp"
+            android:layout_alignParentLeft="true"
+            android:textColor="@color/white"/>
+        <TextView
             android:id="@+id/tv_connect"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -44,7 +54,7 @@
     <TextView
         android:id="@+id/tv_result"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
+        android:layout_height="100dp"
         android:layout_weight="1"
         android:text="数据区域"
         android:scrollbars="vertical"
@@ -52,6 +62,12 @@
         android:lineSpacingExtra="5dp"
         android:textSize="16sp"
         android:textColor="@color/colorPrimaryDark"/>
+    <!-- 按钮区可上下滑动（占剩余空间） -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -534,8 +550,10 @@
                 android:textColor="@color/white"
                 android:background="@drawable/button_bg_state"/>
         </LinearLayout>
+    </LinearLayout>
+    </ScrollView>
 
-        <!-- 复制/清除数据区域（固定页面底部） -->
+    <!-- 复制/清除数据区域（固定页面底部） -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -557,9 +575,16 @@
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="10dp"
                 android:text="清除数据区域"
-                android:textSize="14sp"
-                android:textColor="@color/white"
-                android:background="@drawable/button_bg_state"/>
+            android:textSize="14sp"
+            android:textColor="@color/white"
+            android:background="@drawable/button_bg_state"/>
         </LinearLayout>
-    </LinearLayout>
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:gravity="center"
+        android:text="提示：按钮区可上下滑动"
+        android:textSize="12sp"
+        android:textColor="@color/colorPrimaryDark"/>
 </LinearLayout>
