@@ -30,6 +30,7 @@ public class DeviceKeyAuthActivity extends BaseActivity implements View.OnClickL
         setContentView(R.layout.activity_device_key_auth);
 
         tv_result = findViewById(R.id.tv_result);
+        bindDataAreaButtons(tv_result);
         etDeviceKey = findViewById(R.id.et_device_key);
 
         findViewById(R.id.bt_set_device_key).setOnClickListener(this);

@@ -54,6 +54,7 @@ public class GoMoreSleepActivity extends BaseActivity implements  View.OnClickLi
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_go_more_sleep);
         tv_result = findViewById(R.id.tv_result2);
+        bindDataAreaButtons(tv_result);
 
         findViewById(R.id.bt_goMoreSleep).setOnClickListener(this);
         findViewById(R.id.bt_goBack).setOnClickListener(this);

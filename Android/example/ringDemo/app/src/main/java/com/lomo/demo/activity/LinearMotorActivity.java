@@ -57,6 +57,7 @@ public class LinearMotorActivity extends BaseActivity implements View.OnClickLis
         setContentView(R.layout.activity_linear_motor);
 
         tv_result = findViewById(R.id.tv_result);
+        bindDataAreaButtons(tv_result);
         //标题栏"查看日志"：全局指令日志对话框
         findViewById(R.id.tv_cmd_log_btn).setOnClickListener(this);
         etTargetValue = findViewById(R.id.et_target_value);

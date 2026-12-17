@@ -29,6 +29,7 @@ public class TouchSettingActivity extends BaseActivity implements View.OnClickLi
         setContentView(R.layout.activity_touch_setting);
 
         tv_result = findViewById(R.id.tv_result);
+        bindDataAreaButtons(tv_result);
         etTouchIdleTime = findViewById(R.id.et_touch_idle_time);
 
         findViewById(R.id.bt_set_touch_idle_time).setOnClickListener(this);

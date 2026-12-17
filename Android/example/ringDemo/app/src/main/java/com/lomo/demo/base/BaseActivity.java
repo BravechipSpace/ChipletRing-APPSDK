@@ -1,12 +1,18 @@
 package com.lomo.demo.base;
 
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.View;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -19,6 +25,7 @@ import com.lm.sdk.LmAPILite;
 import com.lm.sdk.inter.IResponseListener;
 import com.lm.sdk.lmApiInter.IResponseListenerLite;
 import com.lm.sdk.mode.SystemControlBean;
+import com.lomo.demo.R;
 import com.lomo.demo.views.ActManager;
 
 import java.util.ArrayList;
@@ -48,6 +55,33 @@ public class BaseActivity extends AppCompatActivity implements IResponseListener
             cmdListenerInit=true;
 
         ActManager.getAppManager().addActivity(this);
+    }
+
+    /**
+     * 绑定"复制数据区域/清除数据区域"按钮（布局中id固定为bt_copy_data/bt_clear_data），
+     * 布局未加这两个按钮时静默跳过
+     */
+    protected void bindDataAreaButtons(final TextView dataArea) {
+        View copyBtn = findViewById(R.id.bt_copy_data);
+        if (copyBtn != null) {
+            copyBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    cm.setPrimaryClip(ClipData.newPlainText("data_area", dataArea.getText().toString()));
+                    Toast.makeText(BaseActivity.this, "数据区域已复制到剪贴板", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+        View clearBtn = findViewById(R.id.bt_clear_data);
+        if (clearBtn != null) {
+            clearBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    dataArea.setText("");
+                }
+            });
+        }
     }
 
     @Override

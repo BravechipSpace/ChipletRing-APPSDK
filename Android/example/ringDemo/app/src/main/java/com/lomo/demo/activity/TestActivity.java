@@ -144,6 +144,7 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
         LmAPILite.addWLSCmdListener(this, this);
 
         tv_result=findViewById(R.id.tv_result);
+        bindDataAreaButtons(tv_result);
         et_collection_period = findViewById(R.id.et_collection_period);
         et_bluetooth_name = findViewById(R.id.et_bluetooth_name);
         et_gomore_age = findViewById(R.id.et_gomore_age);

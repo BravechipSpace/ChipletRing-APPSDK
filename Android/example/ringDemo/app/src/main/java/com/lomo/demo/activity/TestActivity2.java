@@ -256,6 +256,7 @@ public class TestActivity2 extends BaseActivity implements IResponseListenerLite
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_test2);
         tv_result2 = findViewById(R.id.tv_result2);
+        bindDataAreaButtons(tv_result2);
         findViewById(R.id.bt_unpair).setOnClickListener(this);
         findViewById(R.id.bt_set_HID).setOnClickListener(this);
         findViewById(R.id.bt_get_HID).setOnClickListener(this);

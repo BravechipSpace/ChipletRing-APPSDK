@@ -38,6 +38,7 @@ public class NewProtocolActivity extends BaseActivity implements  View.OnClickLi
 
 
         tv_result = findViewById(R.id.tv_result);
+        bindDataAreaButtons(tv_result);
 
         // 灯光特效
         findViewById(R.id.bt_set_light_effect).setOnClickListener(this);
