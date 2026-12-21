@@ -504,7 +504,7 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="30dp"
+            android:layout_height="60dp"
             android:layout_marginTop="5dp"
             android:orientation="horizontal">
             <Button
@@ -531,6 +531,15 @@
                 android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:text="删除历史记录"
+                android:textSize="12sp"
+                android:textColor="@color/white"
+                android:background="@drawable/button_bg_state"/>
+            <Button
+                android:id="@+id/bt_end_sleep"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="主动结束睡眠(0x36/0x30)"
                 android:textSize="12sp"
                 android:textColor="@color/white"
                 android:background="@drawable/button_bg_state"/>

@@ -39,6 +39,7 @@ import com.lm.sdk.lmApiInter.IBatteryListenerLite;
 import com.lm.sdk.lmApiInter.IBindConnectRefreshListenerLite;
 import com.lm.sdk.lmApiInter.IBloodOxygenListenerLite;
 import com.lm.sdk.lmApiInter.IDeleteHistoryListenerLite;
+import com.lm.sdk.lmApiInter.IEndSleepListenerLite;
 import com.lm.sdk.lmApiInter.IElectricityMeterListenerLite;
 import com.lm.sdk.lmApiInter.IExceptionLogListenerLite;
 import com.lm.sdk.lmApiInter.IHeartListenerLite;
@@ -296,6 +297,14 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
         }
     };
 
+    /** 主动结束睡眠监听（0x36/0x30，V1.1新增） */
+    private IEndSleepListenerLite iEndSleepListenerLite = new IEndSleepListenerLite() {
+        @Override
+        public void onEndSleepResult(int result) {
+            postView("\n主动结束睡眠:" + (result == 0 ? "成功" : "失败(" + result + ")"));
+        }
+    };
+
 
     Handler handler = new Handler(new Handler.Callback() {
 
@@ -374,6 +383,7 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
         findViewById(R.id.bt_get_exception_log).setOnClickListener(this);
         findViewById(R.id.bt_delete_exception_log).setOnClickListener(this);
         findViewById(R.id.bt_delete_history).setOnClickListener(this);
+        findViewById(R.id.bt_end_sleep).setOnClickListener(this);
         findViewById(R.id.bt_ship_mode).setOnClickListener(this);
         findViewById(R.id.bt_reset_restart).setOnClickListener(this);
         findViewById(R.id.btn_ota).setOnClickListener(this);
@@ -919,6 +929,12 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
         if(view.getId()==R.id.bt_delete_history) {
             postView("\n删除全部本地数据历史记录（0x36/0x3，系统繁忙时空闲执行）");
             LmAPILite.DELETE_HISTORY_RECORD(iDeleteHistoryListenerLite);
+        }
+
+        // ==== V1.1新增协议入口 ====
+        if(view.getId()==R.id.bt_end_sleep) {
+            postView("\n主动结束睡眠（0x36/0x30）");
+            LmAPILite.END_GOMORE_SLEEP(iEndSleepListenerLite);
         }
 
         if(view.getId()==R.id.bt_ship_mode) {

@@ -7,8 +7,8 @@ android {
         applicationId "com.lomo.demo.aivela"
         minSdkVersion 27
         targetSdkVersion 35
-        versionCode 20
-        versionName "2.1.9"// vivo X300 Ultra OTA修复：OTA路径GATT回调直调，规避同action系统广播101条限制
+        versionCode 21
+        versionName "2.1.10"// aivela V1.1新增：主动结束睡眠（0x36/0x30），SDK aar更新至1.8.5
 
         applicationVariants.all { variant ->
             variant.outputs.all {
