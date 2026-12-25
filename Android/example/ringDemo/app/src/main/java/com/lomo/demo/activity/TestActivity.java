@@ -124,6 +124,12 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
 
             if (msg.what == 101) {
 
+                // 内部复位循环测试进行中：跳过自动重连，由 InternalTestActivity 负责扫描重连
+                if (InternalTestActivity.sTesting) {
+                    handler.removeMessages(101);
+                    return false;
+                }
+
                 String mac = UtilSharedPreference.getStringValue(TestActivity.this, "address");
                 if (!TextUtils.isEmpty(mac) && !BLEUtils.isGetToken() && App.needAutoConnect) {
                     Log.e("TAG", "Handler  延迟重连  resetConnect 1111 ");
@@ -194,6 +200,7 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
         findViewById(R.id.bt_new_protocol).setOnClickListener(this);
         findViewById(R.id.bt_touch_setting).setOnClickListener(this);
         findViewById(R.id.bt_device_key_auth).setOnClickListener(this);
+        findViewById(R.id.bt_internal_reset_test).setOnClickListener(this);
         //获取上个页面传递过来的deviceBean对象
         //部分OPPO/华为机型上Parcelable回读可能失败返回null，直接调用getDevice()会NPE闪退
         Intent intent = getIntent();
@@ -839,6 +846,11 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
         }
         if(view.getId()==R.id.bt_device_key_auth) {
             Intent intent=new Intent(this,DeviceKeyAuthActivity.class);
+            startActivity(intent);
+        }
+        // 内部复位循环测试入口（0x11/0x00 + 0xF2/0x09）
+        if(view.getId()==R.id.bt_internal_reset_test) {
+            Intent intent=new Intent(this,InternalTestActivity.class);
             startActivity(intent);
         }
     }
