@@ -2,7 +2,7 @@
 
 > 本文档汇总 com.lomo.demo（demo app 模块）针对 aivela 定制协议的全部修改，另一个项目可按本文档直接复制。
 > 前提：使用本项目最新的 blelibrary（SDK 层改动见《aivela定制协议.md》）。
-> 协议版本：V0.9（新增睡眠期间体动数据 0x36/0x05 res_type=4、运动周期心率推送 Subcmd 0x01→0x02、`ISportListenerLite.onSport` 签名精简为2参；含 V0.7：历史记录心率拼包调整、读取MCU ID 0xF2/0x16；含 V0.6：运动模式删减；含 V0.5：久坐触发时间和重复模式指令 0x37/0x3A、0x37/0x3B；含 V0.4：删除全部历史记录指令 0x36/0x3、蓝牙名称长度上限 12→20、0xA0 绑定/连接请求删 timeMillis 且响应精简为固定 28 字节；含 V0.3：历史记录 Subcmd 调整、长睡 4 参数、电量推送 2 字节、佩戴检测/飞行模式/工作模式/异常日志/Shipmode；含 2026-11-23 V0.9 全量核对修正：时区15分钟制、ADC+电量计 0x12/0x06、无参 GET_GOMORE_SLEEP Data 8字节、测量状态处理补全、WRITE_MENSTRUAL_HISTORY BufferOverflow 修复）。
+> 协议版本：V1.3（新增自动进入运动模式开关设置/获取 0x37/0x3D、0x37/0x3E，gomore原始数据采集开关设置/获取 0x37/0x3F、0x37/0x40；含 V1.1：主动结束睡眠 0x36/0x30；含 V1.0：GoMoreSleep 卧床时间；含 V0.9：睡眠期间体动数据 0x36/0x05 res_type=4、运动周期心率推送 Subcmd 0x01→0x02、`ISportListenerLite.onSport` 签名精简为2参；含 V0.7：历史记录心率拼包调整、读取MCU ID 0xF2/0x16；含 V0.6：运动模式删减；含 V0.5：久坐触发时间和重复模式指令 0x37/0x3A、0x37/0x3B；含 V0.4：删除全部历史记录指令 0x36/0x3、蓝牙名称长度上限 12→20、0xA0 绑定/连接请求删 timeMillis 且响应精简为固定 28 字节；含 V0.3：历史记录 Subcmd 调整、长睡 4 参数、电量推送 2 字节、佩戴检测/飞行模式/工作模式/异常日志/Shipmode；含 2026-11-23 V0.9 全量核对修正：时区15分钟制、ADC+电量计 0x12/0x06、无参 GET_GOMORE_SLEEP Data 8字节、测量状态处理补全、WRITE_MENSTRUAL_HISTORY BufferOverflow 修复）。
 
 ## 一、修改清单
 
@@ -12,8 +12,8 @@
 | 2 | `app/src/main/res/layout/activity_aivela_protocol.xml` | 新增 | 测试页布局（四大分区标题栏；V0.3 长睡参数两行输入；V0.5 新增久坐触发模式/时长输入行及两个按钮；V0.9 工装测试行新增 ADC+电量计按钮） |
 | 3 | `app/src/main/res/layout/dialog_cmd_log.xml` | 新增 | 指令日志全屏对话框布局 |
 | 4 | `app/src/main/AndroidManifest.xml` | 修改 | 注册 AivelaProtocolActivity |
-| 5 | `app/src/main/java/com/lomo/demo/activity/TestActivity.java` | 修改 | 跳转按钮 + V0.3 新增 7 个协议入口（佩戴检测/飞行模式/工作模式/异常日志读取/删除/Shipmode/复位测试）+ 电量推送充电状态显示 + V0.4 新增删除历史记录入口、APP_CONNECT 调用适配新签名 + 2026-11-23：心率/血氧/温度 error 状态码"数字-文字"显示（新增 measureStatusCode/tempStatusCode）、血氧 resultData 显示文案修正（心率/血氧/温度）、温度 testing 实时显示 |
-| 6 | `app/src/main/res/layout/activity_test.xml` | 修改 | 添加 V0.3 七个协议按钮（"aivela定制协议"跳转按钮放最下面）+ V0.4 异常日志行追加"删除历史记录"按钮 |
+| 5 | `app/src/main/java/com/lomo/demo/activity/TestActivity.java` | 修改 | 跳转按钮 + V0.3 新增 7 个协议入口（佩戴检测/飞行模式/工作模式/异常日志读取/删除/Shipmode/复位测试）+ 电量推送充电状态显示 + V0.4 新增删除历史记录入口、APP_CONNECT 调用适配新签名 + 2026-11-23：心率/血氧/温度 error 状态码"数字-文字"显示（新增 measureStatusCode/tempStatusCode）、血氧 resultData 显示文案修正（心率/血氧/温度）、温度 testing 实时显示 + V1.1 主动结束睡眠入口 + V1.3 自动运动模式/gomore采集开关入口（2 监听器 6 按钮） |
+| 6 | `app/src/main/res/layout/activity_test.xml` | 修改 | 添加 V0.3 七个协议按钮（"aivela定制协议"跳转按钮放最下面）+ V0.4 异常日志行追加"删除历史记录"按钮 + V1.3 三行 6 个开关按钮（V1.3新增协议入口区块） |
 | 7 | `app/src/main/java/com/lomo/demo/application/App.java` | 修改 | `LmAPILite.init` 换成带 `ICMDLogListener` 的重载 |
 | 8 | `app/src/main/java/com/lomo/demo/activity/MainActivity.java` | 修改 | 删除 `import com.lm.sdk.LmAPI;`（LmAPI 类已删除，统一用 LmAPILite） |
 
@@ -22,7 +22,7 @@
 另一个项目直接整体替换为本项目的 blelibrary 即可，demo 层代码依赖以下 SDK 能力：
 
 - 接口：`com.lm.sdk.inter.ICMDLogListener`（指令日志回调）
-- Lite 系列接口（`com.lm.sdk.lmApiInter`）：`IHistoryRecordListenerLite`、`ISedentaryReminderListenerLite`、`IAllDayStaminaListenerLite`、`ILongSleepTimeListenerLite`、`ISportStatusPushListenerLite`、`IMenstrualHistoryListenerLite`、`IMenstrualPredictionListenerLite`、`IWearStatusListenerLite`（V0.3）、`IAirplaneModeListenerLite`（V0.3）、`IWorkModeListenerLite`（V0.3）、`IExceptionLogListenerLite`（V0.3）、`IDeleteHistoryListenerLite`（V0.4 新增）、`ISedentaryTriggerListenerLite`（V0.5 新增，久坐触发时间和重复模式 0x3A/0x3B）、`IEndSleepListenerLite`（V1.1 新增，主动结束睡眠 0x36/0x30）、`IBindConnectRefreshListenerLite`（已有，V0.4 回调数据类精简）、`IBatteryListenerLite`（已有，V0.3 签名变更）、`IAdcBatteryListenerLite`（2026-11-23 新增，ADC+电量计同时读取 0x12/0x06）
+- Lite 系列接口（`com.lm.sdk.lmApiInter`）：`IHistoryRecordListenerLite`、`ISedentaryReminderListenerLite`、`IAllDayStaminaListenerLite`、`ILongSleepTimeListenerLite`、`ISportStatusPushListenerLite`、`IMenstrualHistoryListenerLite`、`IMenstrualPredictionListenerLite`、`IWearStatusListenerLite`（V0.3）、`IAirplaneModeListenerLite`（V0.3）、`IWorkModeListenerLite`（V0.3）、`IExceptionLogListenerLite`（V0.3）、`IDeleteHistoryListenerLite`（V0.4 新增）、`ISedentaryTriggerListenerLite`（V0.5 新增，久坐触发时间和重复模式 0x3A/0x3B）、`IEndSleepListenerLite`（V1.1 新增，主动结束睡眠 0x36/0x30）、`IAutoSportModeListenerLite`（V1.3 新增，自动进入运动模式开关 0x3D/0x3E）、`IGomoreRawDataListenerLite`（V1.3 新增，gomore原始数据采集开关 0x3F/0x40）、`IBindConnectRefreshListenerLite`（已有，V0.4 回调数据类精简）、`IBatteryListenerLite`（已有，V0.3 签名变更）、`IAdcBatteryListenerLite`（2026-11-23 新增，ADC+电量计同时读取 0x12/0x06）
 - 数据类：`com.lm.sdk.mode.HistoryRecordLite`（V0.3 新增 wearStatus 字段）、`com.lm.sdk.mode.GoMoreSleep`（已有，V0.3 新增 reportTs、V1.0 新增 timeInBedTS 卧床时间字段）、`com.lm.sdk.mode.SystemControlLiteBean`（已有，V0.4 按协议重写为 8 字段：固件版本、硬件版本、电量、充电状态、当前计步、自检标识、gomore授权、工作模式）
 - 老接口：`com.lm.sdk.inter.IGoMoreListener`（Gomore睡眠复用已有接口）
 - `LmAPILite` 方法：
@@ -49,6 +49,10 @@
   - `RESET_RESTART()`（0xF2/0x9，已有，无回调）
   - `DELETE_HISTORY_RECORD(IDeleteHistoryListenerLite)`（0x36/0x3，V0.4 新增，删除全部本地数据历史记录；系统繁忙时设备空闲执行，收到响应即回调成功）
   - `END_GOMORE_SLEEP(IEndSleepListenerLite)`（0x36/0x30，V1.1 新增，主动结束睡眠；响应 1 字节 0成功/1失败，原始值透传回调 `onEndSleepResult(result)`）
+  - `SET_AUTO_SPORT_MODE(boolean, IAutoSportModeListenerLite)`（0x37/0x3D，V1.3 新增，设置自动进入运动模式开关；请求 Data 1 字节 0关/1开，响应 1 字节 0成功/1失败 → `onSetAutoSportModeResult(success)`）
+  - `GET_AUTO_SPORT_MODE(IAutoSportModeListenerLite)`（0x37/0x3E，V1.3 新增，获取自动进入运动模式开关；请求 0 字节，响应 1 字节 0关/1开 → `onGetAutoSportModeResult(enabled)`）
+  - `SET_GOMORE_RAW_DATA_SWITCH(boolean, IGomoreRawDataListenerLite)`（0x37/0x3F，V1.3 新增，设置gomore原始数据采集开关；格式同 0x3D → `onSetGomoreRawDataResult(success)`）
+  - `GET_GOMORE_RAW_DATA_SWITCH(IGomoreRawDataListenerLite)`（0x37/0x40，V1.3 新增，获取gomore原始数据采集开关；格式同 0x3E → `onGetGomoreRawDataResult(enabled)`）
   - `APP_BIND(long timeMillis, byte timeZone, IBindConnectRefreshListenerLite)` / `APP_CONNECT(long timeMillis, byte timeZone, IBindConnectRefreshListenerLite)`（0xA0/0x0、0xA0/0x1；2026-11-24 签名变更：时间戳和时区改为入参暴露——timeMillis 传 UNIX 毫秒 `TimeUtils.getTimeWithZone()`，timeZone 传 15 分钟单位时区 `TimeUtils.getTimeZone15Min()`（东八区32/0x20，西八区-32/0xE0）；请求 Data 固定 10 字节：[0:7]时间 + [8]时区 + [9]系统类型 0安卓；响应 Data 固定 28 字节，解析为精简后的 SystemControlLiteBean）
   - `Set_BlueTooth_Name(String, ISystemControlListenerLite)` / `Get_BlueTooth_Name(ISystemControlListenerLite)`（0x37/0x3、0x37/0x4，已有，V0.4 蓝牙名称长度上限由 12 改为 20，设置成功后设备 1s 自动断开并以新名称重新广播，demo 调用代码无需改动）
   - `GET_BATTERY(byte, IBatteryListenerLite)`（已有，V0.3 电量推送 Data 改 2 字节，`battery_push(electricity, chargingStatus)` 签名变更，旧固件 1 字节时 chargingStatus 回调 -1）
@@ -1521,9 +1525,93 @@ if(view.getId()==R.id.bt_app_connect){
 }
 ```
 
+（8）V1.3 新增自动进入运动模式开关与 gomore原始数据采集开关入口（6 个按钮 + 2 个监听器）：
+
+import 区追加：
+
+```java
+import com.lm.sdk.lmApiInter.IAutoSportModeListenerLite;
+import com.lm.sdk.lmApiInter.IGomoreRawDataListenerLite;
+```
+
+类成员区添加 2 个监听器（工作模式监听后）：
+
+```java
+/** 自动进入运动模式开关监听（0x37/0x3D设置、0x37/0x3E获取，V1.3新增） */
+private IAutoSportModeListenerLite iAutoSportModeListenerLite = new IAutoSportModeListenerLite() {
+    @Override
+    public void onSetAutoSportModeResult(boolean success) {
+        postView("\n设置自动进入运动模式开关:" + (success ? "成功" : "失败"));
+    }
+
+    @Override
+    public void onGetAutoSportModeResult(boolean enabled) {
+        postView("\n自动进入运动模式开关:" + (enabled ? "打开" : "关闭"));
+    }
+};
+
+/** gomore原始数据采集开关监听（0x37/0x3F设置、0x37/0x40获取，V1.3新增） */
+private IGomoreRawDataListenerLite iGomoreRawDataListenerLite = new IGomoreRawDataListenerLite() {
+    @Override
+    public void onSetGomoreRawDataResult(boolean success) {
+        postView("\n设置gomore原始数据采集开关:" + (success ? "成功" : "失败"));
+    }
+
+    @Override
+    public void onGetGomoreRawDataResult(boolean enabled) {
+        postView("\ngomore原始数据采集开关:" + (enabled ? "打开" : "关闭"));
+    }
+};
+```
+
+`onCreate` 的 `findViewById(R.id.bt_reset_restart).setOnClickListener(this);` 后追加 6 行注册：
+
+```java
+findViewById(R.id.bt_auto_sport_mode_on).setOnClickListener(this);
+findViewById(R.id.bt_auto_sport_mode_off).setOnClickListener(this);
+findViewById(R.id.bt_auto_sport_mode_get).setOnClickListener(this);
+findViewById(R.id.bt_gomore_data_on).setOnClickListener(this);
+findViewById(R.id.bt_gomore_data_off).setOnClickListener(this);
+findViewById(R.id.bt_gomore_data_get).setOnClickListener(this);
+```
+
+`onClick` 的 `bt_end_sleep` 分支后追加 6 个分支：
+
+```java
+if(view.getId()==R.id.bt_auto_sport_mode_on) {
+    postView("\n设置自动进入运动模式开关-打开（0x37/0x3D）");
+    LmAPILite.SET_AUTO_SPORT_MODE(true, iAutoSportModeListenerLite);
+}
+
+if(view.getId()==R.id.bt_auto_sport_mode_off) {
+    postView("\n设置自动进入运动模式开关-关闭（0x37/0x3D）");
+    LmAPILite.SET_AUTO_SPORT_MODE(false, iAutoSportModeListenerLite);
+}
+
+if(view.getId()==R.id.bt_auto_sport_mode_get) {
+    postView("\n获取自动进入运动模式开关（0x37/0x3E）");
+    LmAPILite.GET_AUTO_SPORT_MODE(iAutoSportModeListenerLite);
+}
+
+if(view.getId()==R.id.bt_gomore_data_on) {
+    postView("\n设置gomore原始数据采集开关-打开（0x37/0x3F）");
+    LmAPILite.SET_GOMORE_RAW_DATA_SWITCH(true, iGomoreRawDataListenerLite);
+}
+
+if(view.getId()==R.id.bt_gomore_data_off) {
+    postView("\n设置gomore原始数据采集开关-关闭（0x37/0x3F）");
+    LmAPILite.SET_GOMORE_RAW_DATA_SWITCH(false, iGomoreRawDataListenerLite);
+}
+
+if(view.getId()==R.id.bt_gomore_data_get) {
+    postView("\n获取gomore原始数据采集开关（0x37/0x40）");
+    LmAPILite.GET_GOMORE_RAW_DATA_SWITCH(iGomoreRawDataListenerLite);
+}
+```
+
 ### 6. activity_test.xml
 
-在按钮区末尾（最下面）添加 V0.3 七个协议按钮和"aivela定制协议"跳转按钮（跳转按钮放在最后）；V0.4 在异常日志行追加"删除历史记录"按钮（bt_delete_history，一排三个按钮）；V1.1 在删除历史记录同行追加"主动结束睡眠"按钮（bt_end_sleep，一排四个按钮）：
+在按钮区末尾（最下面）添加 V0.3 七个协议按钮和"aivela定制协议"跳转按钮（跳转按钮放在最后）；V0.4 在异常日志行追加"删除历史记录"按钮（bt_delete_history，一排三个按钮）；V1.1 在删除历史记录同行追加"主动结束睡眠"按钮（bt_end_sleep，一排四个按钮）；V1.3 在 `<!-- ==== V0.3新增协议入口 end ==== -->` 注释前追加三个按钮行（V1.3新增协议入口区块）：运动模式开/关一行、运动模式获取+gomore采集开一行、gomore采集关/获取一行：
 
 ```xml
 <!-- ==== V0.3新增协议入口 start ==== -->
@@ -1637,16 +1725,95 @@ if(view.getId()==R.id.bt_app_connect){
     android:orientation="horizontal">
 
     <Button
-        android:id="@+id/bt_aivela_protocol"
+                android:id="@+id/bt_aivela_protocol"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="aivela定制协议"
+                android:textSize="14sp"
+                android:textColor="@color/white"
+                android:background="@drawable/button_bg_state"/>
+
+</LinearLayout>
+```
+
+V1.3 追加按钮行（插在 `<!-- ==== V0.3新增协议入口 end ==== -->` 注释之前）：
+
+```xml
+<!-- ==== V1.3新增协议入口 start ==== -->
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="30dp"
+    android:layout_marginTop="5dp"
+    android:orientation="horizontal">
+    <Button
+        android:id="@+id/bt_auto_sport_mode_on"
         android:layout_width="0dp"
         android:layout_weight="1"
         android:layout_height="wrap_content"
-        android:text="aivela定制协议"
-        android:textSize="14sp"
+        android:text="运动模式开(0x37/0x3D)"
+        android:textSize="12sp"
         android:textColor="@color/white"
         android:background="@drawable/button_bg_state"/>
-
+    <Button
+        android:id="@+id/bt_auto_sport_mode_off"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="wrap_content"
+        android:text="运动模式关(0x37/0x3D)"
+        android:textSize="12sp"
+        android:textColor="@color/white"
+        android:background="@drawable/button_bg_state"/>
 </LinearLayout>
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="30dp"
+    android:layout_marginTop="5dp"
+    android:orientation="horizontal">
+    <Button
+        android:id="@+id/bt_auto_sport_mode_get"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="wrap_content"
+        android:text="运动模式获取(0x37/0x3E)"
+        android:textSize="12sp"
+        android:textColor="@color/white"
+        android:background="@drawable/button_bg_state"/>
+    <Button
+        android:id="@+id/bt_gomore_data_on"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="wrap_content"
+        android:text="gomore采集开(0x37/0x3F)"
+        android:textSize="12sp"
+        android:textColor="@color/white"
+        android:background="@drawable/button_bg_state"/>
+</LinearLayout>
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="30dp"
+    android:layout_marginTop="5dp"
+    android:orientation="horizontal">
+    <Button
+        android:id="@+id/bt_gomore_data_off"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="wrap_content"
+        android:text="gomore采集关(0x37/0x3F)"
+        android:textSize="12sp"
+        android:textColor="@color/white"
+        android:background="@drawable/button_bg_state"/>
+    <Button
+        android:id="@+id/bt_gomore_data_get"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="wrap_content"
+        android:text="gomore采集获取(0x37/0x40)"
+        android:textSize="12sp"
+        android:textColor="@color/white"
+        android:background="@drawable/button_bg_state"/>
+</LinearLayout>
+<!-- ==== V1.3新增协议入口 end ==== -->
 ```
 
 ### 7. App.java
@@ -1712,3 +1879,4 @@ import com.lm.sdk.LmAPI;  // 删除此行
 - 2026-11-24：`APP_BIND`/`APP_CONNECT` 签名变更（已按此前版本完成移植的项目需同步以下修改）：<br>1. **SDK 依赖变更**：`LmAPILite.APP_BIND(listener)` → `APP_BIND(long timeMillis, byte timeZone, listener)`，`APP_CONNECT` 同理。时间戳（UNIX毫秒）与时区（15分钟单位，-48至+48）改为入参由调用方传入；请求 Data 仍为 10 字节（[0:7]时间 + [8]时区 + [9]系统类型），响应与回调不变<br>2. **Demo 层（TestActivity.java）**：两处调用适配为 `APP_BIND(TimeUtils.getTimeWithZone(), TimeUtils.getTimeZone15Min(), listener)` / `APP_CONNECT(TimeUtils.getTimeWithZone(), TimeUtils.getTimeZone15Min(), listener)`，import 区新增 `com.lm.sdk.utils.TimeUtils`<br>3. 参考实现：时区传值方式与 `SYNC_TIME_ZONE(byte zone, listener)`（0x10/0x02）一致，协议值直接透传组帧
 - 2026-12-02：按协议 V1.0 更新（已按此前版本完成移植的项目需同步以下修改）：<br>1. **SDK 依赖变更**：`GoMoreSleep` 新增 `timeInBedTS` 字段（long，卧床时间，uint32 小端秒）及 `getTimeInBedTS()/setTimeInBedTS()`；LmAPILite 睡眠总览解析（res_type=0）在 Sleep 2.0 字段块（`buffer.remaining() >= 37`）后新增独立 `buffer.remaining() >= 4` 判断读取 `timeInBedTS`，老固件无此字段时默认 0<br>2. **Demo 层**：无需改码——AivelaProtocolActivity 睡眠总览显示与 GoMoreSleepLog.txt 保存均基于 `GoMoreSleep.toString()`（已含 timeInBedTS）自动生效
 - 2026-12-21：按协议 V1.1 更新（已按此前版本完成移植的项目需同步以下修改）：<br>1. **SDK 依赖变更**：新增 `END_GOMORE_SLEEP(IEndSleepListenerLite)`（0x36/0x30 主动结束睡眠，请求 Data 0字节，响应 1 字节 0成功/1失败）及回调接口 `IEndSleepListenerLite`（`onEndSleepResult(int result)`，协议原始值透传）<br>2. **Demo 层（TestActivity.java + activity_test.xml）**：删除历史记录按钮行追加"主动结束睡眠(0x36/0x30)"按钮（`bt_end_sleep`），新增 `iEndSleepListenerLite` 成员监听、findViewById 注册与 onClick 分支，import 区新增 `com.lm.sdk.lmApiInter.IEndSleepListenerLite`<br>3. AivelaProtocolActivity 无需改动（删除历史类指令入口均在 TestActivity）
+- 2026-12-29：按协议 V1.3 更新（已按此前版本完成移植的项目需同步以下修改）：<br>1. **SDK 依赖变更**：新增 4 个方法及 2 个回调接口——`SET_AUTO_SPORT_MODE(boolean, IAutoSportModeListenerLite)`（0x37/0x3D 设置自动进入运动模式开关，请求 Data 1 字节 0关/1开，响应 0成功/1失败）、`GET_AUTO_SPORT_MODE(IAutoSportModeListenerLite)`（0x37/0x3E 获取，响应 0关/1开）、`SET_GOMORE_RAW_DATA_SWITCH(boolean, IGomoreRawDataListenerLite)`（0x37/0x3F 设置gomore原始数据采集开关，格式同 0x3D）、`GET_GOMORE_RAW_DATA_SWITCH(IGomoreRawDataListenerLite)`（0x37/0x40 获取，格式同 0x3E）；回调 `onSetXxxResult(success)` / `onGetXxxResult(enabled)` 均为 boolean<br>2. **Demo 层（TestActivity.java + activity_test.xml）**：按钮区追加三个按钮行共 6 个按钮（运动模式开/关/获取 + gomore采集开/关/获取，V1.3新增协议入口区块），新增 `iAutoSportModeListenerLite`/`iGomoreRawDataListenerLite` 成员监听、findViewById 注册与 onClick 分支，import 区新增两个接口<br>3. AivelaProtocolActivity 无需改动（开关类指令入口均在 TestActivity）；blelibrary 升 1.8.6 (87)

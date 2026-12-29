@@ -35,12 +35,14 @@ import com.lm.sdk.inter.LmOtaProgressListener;
 import com.lm.sdk.library.utils.DateUtils;
 import com.lm.sdk.library.utils.Logger;
 import com.lm.sdk.lmApiInter.IAirplaneModeListenerLite;
+import com.lm.sdk.lmApiInter.IAutoSportModeListenerLite;
 import com.lm.sdk.lmApiInter.IBatteryListenerLite;
 import com.lm.sdk.lmApiInter.IBindConnectRefreshListenerLite;
 import com.lm.sdk.lmApiInter.IBloodOxygenListenerLite;
 import com.lm.sdk.lmApiInter.IDeleteHistoryListenerLite;
 import com.lm.sdk.lmApiInter.IEndSleepListenerLite;
 import com.lm.sdk.lmApiInter.IElectricityMeterListenerLite;
+import com.lm.sdk.lmApiInter.IGomoreRawDataListenerLite;
 import com.lm.sdk.lmApiInter.IExceptionLogListenerLite;
 import com.lm.sdk.lmApiInter.IHeartListenerLite;
 import com.lm.sdk.lmApiInter.IResponseListenerLite;
@@ -276,6 +278,32 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
         }
     };
 
+    /** 自动进入运动模式开关监听（0x37/0x3D设置、0x37/0x3E获取，V1.3新增） */
+    private IAutoSportModeListenerLite iAutoSportModeListenerLite = new IAutoSportModeListenerLite() {
+        @Override
+        public void onSetAutoSportModeResult(boolean success) {
+            postView("\n设置自动进入运动模式开关:" + (success ? "成功" : "失败"));
+        }
+
+        @Override
+        public void onGetAutoSportModeResult(boolean enabled) {
+            postView("\n自动进入运动模式开关:" + (enabled ? "打开" : "关闭"));
+        }
+    };
+
+    /** gomore原始数据采集开关监听（0x37/0x3F设置、0x37/0x40获取，V1.3新增） */
+    private IGomoreRawDataListenerLite iGomoreRawDataListenerLite = new IGomoreRawDataListenerLite() {
+        @Override
+        public void onSetGomoreRawDataResult(boolean success) {
+            postView("\n设置gomore原始数据采集开关:" + (success ? "成功" : "失败"));
+        }
+
+        @Override
+        public void onGetGomoreRawDataResult(boolean enabled) {
+            postView("\ngomore原始数据采集开关:" + (enabled ? "打开" : "关闭"));
+        }
+    };
+
     /** 异常日志监听（0x36/0x25读取、0x36/0x26删除，V0.3新增） */
     private IExceptionLogListenerLite iExceptionLogListenerLite = new IExceptionLogListenerLite() {
         @Override
@@ -386,6 +414,12 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
         findViewById(R.id.bt_end_sleep).setOnClickListener(this);
         findViewById(R.id.bt_ship_mode).setOnClickListener(this);
         findViewById(R.id.bt_reset_restart).setOnClickListener(this);
+        findViewById(R.id.bt_auto_sport_mode_on).setOnClickListener(this);
+        findViewById(R.id.bt_auto_sport_mode_off).setOnClickListener(this);
+        findViewById(R.id.bt_auto_sport_mode_get).setOnClickListener(this);
+        findViewById(R.id.bt_gomore_data_on).setOnClickListener(this);
+        findViewById(R.id.bt_gomore_data_off).setOnClickListener(this);
+        findViewById(R.id.bt_gomore_data_get).setOnClickListener(this);
         findViewById(R.id.btn_ota).setOnClickListener(this);
         findViewById(R.id.btn_ota_local).setOnClickListener(this);
         //获取上个页面传递过来的deviceBean对象
@@ -935,6 +969,37 @@ public class TestActivity extends BaseActivity implements IResponseListenerLite,
         if(view.getId()==R.id.bt_end_sleep) {
             postView("\n主动结束睡眠（0x36/0x30）");
             LmAPILite.END_GOMORE_SLEEP(iEndSleepListenerLite);
+        }
+
+        // ==== V1.3新增协议入口 ====
+        if(view.getId()==R.id.bt_auto_sport_mode_on) {
+            postView("\n设置自动进入运动模式开关-打开（0x37/0x3D）");
+            LmAPILite.SET_AUTO_SPORT_MODE(true, iAutoSportModeListenerLite);
+        }
+
+        if(view.getId()==R.id.bt_auto_sport_mode_off) {
+            postView("\n设置自动进入运动模式开关-关闭（0x37/0x3D）");
+            LmAPILite.SET_AUTO_SPORT_MODE(false, iAutoSportModeListenerLite);
+        }
+
+        if(view.getId()==R.id.bt_auto_sport_mode_get) {
+            postView("\n获取自动进入运动模式开关（0x37/0x3E）");
+            LmAPILite.GET_AUTO_SPORT_MODE(iAutoSportModeListenerLite);
+        }
+
+        if(view.getId()==R.id.bt_gomore_data_on) {
+            postView("\n设置gomore原始数据采集开关-打开（0x37/0x3F）");
+            LmAPILite.SET_GOMORE_RAW_DATA_SWITCH(true, iGomoreRawDataListenerLite);
+        }
+
+        if(view.getId()==R.id.bt_gomore_data_off) {
+            postView("\n设置gomore原始数据采集开关-关闭（0x37/0x3F）");
+            LmAPILite.SET_GOMORE_RAW_DATA_SWITCH(false, iGomoreRawDataListenerLite);
+        }
+
+        if(view.getId()==R.id.bt_gomore_data_get) {
+            postView("\n获取gomore原始数据采集开关（0x37/0x40）");
+            LmAPILite.GET_GOMORE_RAW_DATA_SWITCH(iGomoreRawDataListenerLite);
         }
 
         if(view.getId()==R.id.bt_ship_mode) {
