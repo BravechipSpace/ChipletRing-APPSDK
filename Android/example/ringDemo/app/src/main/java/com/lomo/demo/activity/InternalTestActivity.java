@@ -47,6 +47,7 @@ public class InternalTestActivity extends BaseActivity implements IResponseListe
     private static final int RESET_ACK_FALLBACK_MS = 15 * 1000;   // 复位后15s未收到断连的兜底
     private static final int SCAN_START_DELAY_MS = 1 * 1000;      // 断连后延迟1s再扫描（避开SDK断连清理窗口）
     private static final int NEXT_ROUND_DELAY_MS = 2 * 1000;      // 连接成功后延迟2s开始下一轮
+    private static final int RECONNECT_RETRY_DELAY_MS = 5 * 1000; // 重连阶段断开后间隔5s重新扫描（防止连接尝试失败后流程卡死）
 
     /**
      * 测试进行中标志：TestActivity 的断连自动重连（handler 101）据此跳过，避免与测试页扫描重连撞车
@@ -91,6 +92,16 @@ public class InternalTestActivity extends BaseActivity implements IResponseListe
             }
             addLog("30s未扫描到目标戒指(" + targetMac + ")，继续扫描");
             mainHandler.postDelayed(this, SCAN_REPORT_PERIOD_MS);
+        }
+    };
+
+    /** 重连阶段断开后的重试入口：间隔几秒重新扫描（mainHandler统一调度，stopTest/onDestroy一并移除） */
+    private final Runnable reconnectScanRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (running) {
+                startScan();
+            }
         }
     };
 
@@ -225,6 +236,7 @@ public class InternalTestActivity extends BaseActivity implements IResponseListe
         if (!running) {
             return;
         }
+        stopScanAndTimer(); // 先停旧扫描实例，防止兜底与重连重试路径叠加产生重复扫描
         addLog("开始扫描目标戒指 MAC=" + targetMac);
         BLEUtils.startLeScan(this, leScanCallback);
         mainHandler.postDelayed(scanReportRunnable, SCAN_REPORT_PERIOD_MS);
@@ -325,6 +337,12 @@ public class InternalTestActivity extends BaseActivity implements IResponseListe
                         }
                     }
                 }, SCAN_START_DELAY_MS);
+            } else {
+                // 复位等待阶段之外的断开：扫描重连阶段的连接尝试失败（如GATT连上又被戒指断开）
+                // 或轮内意外断开，间隔几秒重新扫描重连，避免流程卡死
+                mainHandler.removeCallbacks(reconnectScanRunnable);
+                addLog("连接断开（非复位等待阶段），间隔" + (RECONNECT_RETRY_DELAY_MS / 1000) + "s后重新扫描重连");
+                mainHandler.postDelayed(reconnectScanRunnable, RECONNECT_RETRY_DELAY_MS);
             }
         }
     }
