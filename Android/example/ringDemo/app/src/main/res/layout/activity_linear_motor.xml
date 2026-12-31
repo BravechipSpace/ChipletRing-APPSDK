@@ -376,6 +376,78 @@
                     android:background="@drawable/button_bg_state"/>
             </LinearLayout>
 
+            <!-- 倒计时震动序列区块（2026-12-30新增）-光之萤火：time输入行 + steps输入行 + 读取/测试播放行 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+                <EditText
+                    android:id="@+id/et_countdown_time"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:hint="倒计时时长(×10min,0-254)"
+                    android:inputType="number"
+                    android:textSize="12sp"/>
+                <Button
+                    android:id="@+id/bt_set_countdown"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="设置倒计时(8312)"
+                    android:textSize="12sp"
+                    android:textColor="@color/white"
+                    android:background="@drawable/button_bg_state"/>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+                <EditText
+                    android:id="@+id/et_countdown_steps"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:hint="步骤&quot;索引,延时&quot;逗号对,如3,2,5,1,7,0"
+                    android:inputType="text"
+                    android:textSize="12sp"/>
+                <Button
+                    android:id="@+id/bt_clear_countdown"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="清空倒计时(8312)"
+                    android:textSize="12sp"
+                    android:textColor="@color/white"
+                    android:background="@drawable/button_bg_state"/>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="30dp"
+                android:layout_marginTop="5dp"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/bt_get_countdown"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:text="读取倒计时(8313)"
+                    android:textSize="12sp"
+                    android:textColor="@color/white"
+                    android:background="@drawable/button_bg_state"/>
+                <Button
+                    android:id="@+id/bt_test_play_countdown"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:text="测试播放(8314)"
+                    android:textSize="12sp"
+                    android:textColor="@color/white"
+                    android:background="@drawable/button_bg_state"/>
+            </LinearLayout>
+
         </LinearLayout>
     </ScrollView>
 

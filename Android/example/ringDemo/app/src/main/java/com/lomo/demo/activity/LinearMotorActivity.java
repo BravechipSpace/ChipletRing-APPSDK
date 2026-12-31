@@ -14,6 +14,7 @@ import android.widget.TextView;
 import com.lm.sdk.LmAPILite;
 import com.lm.sdk.lmApiInter.IConfigVibrationControlListenerLite;
 import com.lm.sdk.lmApiInter.ILinearMotorCountListenerLite;
+import com.lm.sdk.lmApiInter.ILinearMotorCountdownListenerLite;
 import com.lm.sdk.lmApiInter.ILinearMotorTargetListenerLite;
 import com.lm.sdk.lmApiInter.ILuckyNumberListenerLite;
 import com.lm.sdk.lmApiInter.IMinCountIntervalListenerLite;
@@ -43,6 +44,10 @@ public class LinearMotorActivity extends BaseActivity implements View.OnClickLis
     EditText etMinCountInterval;
     /** 幸运数字输入框，21个逗号分隔（0-65535，光之萤火） */
     EditText etLuckyNumbers;
+    /** 倒计时时长输入框，单位10min，0-254（0xFF非法，光之萤火） */
+    EditText etCountdownTime;
+    /** 倒计时步骤输入框，"索引,延时"扁平逗号对，如3,2,5,1,7,0=3步（光之萤火） */
+    EditText etCountdownSteps;
     /** 振动配置动态行容器 */
     LinearLayout llVibrationConfigRows;
     /** 振动配置行容器外层滚动视图 */
@@ -94,6 +99,13 @@ public class LinearMotorActivity extends BaseActivity implements View.OnClickLis
         findViewById(R.id.bt_set_lucky_number).setOnClickListener(this);
         findViewById(R.id.bt_get_lucky_number).setOnClickListener(this);
         findViewById(R.id.bt_get_timestamp_count).setOnClickListener(this);
+        // 光之萤火：倒计时震动序列（2026-12-30新增）
+        etCountdownTime = findViewById(R.id.et_countdown_time);
+        etCountdownSteps = findViewById(R.id.et_countdown_steps);
+        findViewById(R.id.bt_set_countdown).setOnClickListener(this);
+        findViewById(R.id.bt_clear_countdown).setOnClickListener(this);
+        findViewById(R.id.bt_get_countdown).setOnClickListener(this);
+        findViewById(R.id.bt_test_play_countdown).setOnClickListener(this);
     }
 
     /**
@@ -488,6 +500,160 @@ public class LinearMotorActivity extends BaseActivity implements View.OnClickLis
                     for (int i = 0; i < count; i++) {
                         postView("\n[" + (i + 1) + "] " + sdf.format(new java.util.Date(timestamps[i] * 1000)) + " → " + counts[i] + "次");
                     }
+                }
+            });
+        }
+
+        // ==================== 设置倒计时震动序列（Subcmd=0x12）-光之萤火（2026-12-30新增，下同） ====================
+        if (id == R.id.bt_set_countdown) {
+            // 输入框：et_countdown_time=倒计时时长（10min单位）；et_countdown_steps="索引,延时"扁平逗号对（如3,2,5,1,7,0=3步）
+            String timeInput = etCountdownTime.getText().toString().trim();
+            String stepsInput = etCountdownSteps.getText().toString().trim();
+            if (TextUtils.isEmpty(timeInput)) {
+                postView("\n请先输入倒计时时长（10min单位，0-254，0xFF非法）");
+                return;
+            }
+            int time;
+            try {
+                time = Integer.parseInt(timeInput);
+            } catch (NumberFormatException e) {
+                postView("\n倒计时时长格式错误");
+                return;
+            }
+            if (time < 0 || time > 254) {
+                postView("\n倒计时时长超出0-254范围（0xFF非法，10min单位）");
+                return;
+            }
+            int[] steps;
+            if (TextUtils.isEmpty(stepsInput)) {
+                // steps留空 = 清空/关闭倒计时（n=0，固件不带time与步骤字节）
+                steps = null;
+                postView("\n设置倒计时震动序列: steps留空→清空/关闭倒计时（n=0）");
+            } else {
+                String[] parts = stepsInput.split(",");
+                if (parts.length % 2 != 0) {
+                    postView("\n输入错误：步骤需为\"索引,延时\"逗号对，当前" + parts.length + "个数字不成对");
+                    return;
+                }
+                int n = parts.length / 2;
+                if (n > 20) {
+                    postView("\n输入错误：步骤数最多20，当前" + n + "步");
+                    return;
+                }
+                steps = new int[n];
+                try {
+                    for (int i = 0; i < n; i++) {
+                        int index = Integer.parseInt(parts[i * 2].trim());
+                        int delay = Integer.parseInt(parts[i * 2 + 1].trim());
+                        if (index < 1 || index > 20) {
+                            postView("\n输入错误：第" + (i + 1) + "步索引" + index + "需为1~20（非0）");
+                            return;
+                        }
+                        if (delay < 0 || delay > 7) {
+                            postView("\n输入错误：第" + (i + 1) + "步延时" + delay + "超出0-7范围（×500ms）");
+                            return;
+                        }
+                        // 步骤编码：bit4-0=震动配置索引，bit7-5=该步骤完成后延时（×500ms）
+                        steps[i] = ((delay & 0x07) << 5) | (index & 0x1F);
+                    }
+                } catch (NumberFormatException e) {
+                    postView("\n输入错误：存在非法数字，请检查格式");
+                    return;
+                }
+                postView("\n设置倒计时震动序列: time=" + time + "(×10min), 步骤数=" + n);
+            }
+            LmAPILite.SET_LINEAR_MOTOR_COUNTDOWN(time, steps, new ILinearMotorCountdownListenerLite() {
+                @Override
+                public void onSetCountdownResult(boolean success) {
+                    postView("\n设置倒计时震动序列结果: " + (success ? "成功" : "失败"));
+                }
+
+                @Override
+                public void onGetCountdownResult(int time, int[] steps) {
+                    // 设置操作不会触发此回调
+                }
+
+                @Override
+                public void onTestPlayResult(boolean success) {
+                    // 设置操作不会触发此回调
+                }
+            });
+        }
+
+        // ==================== 清空/关闭倒计时（Subcmd=0x12，n=0） ====================
+        if (id == R.id.bt_clear_countdown) {
+            postView("\n清空/关闭倒计时（n=0）");
+            LmAPILite.SET_LINEAR_MOTOR_COUNTDOWN(0, null, new ILinearMotorCountdownListenerLite() {
+                @Override
+                public void onSetCountdownResult(boolean success) {
+                    postView("\n清空/关闭倒计时结果: " + (success ? "成功" : "失败"));
+                }
+
+                @Override
+                public void onGetCountdownResult(int time, int[] steps) {
+                    // 清空操作不会触发此回调
+                }
+
+                @Override
+                public void onTestPlayResult(boolean success) {
+                    // 清空操作不会触发此回调
+                }
+            });
+        }
+
+        // ==================== 读取倒计时震动序列（Subcmd=0x13） ====================
+        if (id == R.id.bt_get_countdown) {
+            postView("\n读取倒计时震动序列");
+            LmAPILite.GET_LINEAR_MOTOR_COUNTDOWN(new ILinearMotorCountdownListenerLite() {
+                @Override
+                public void onSetCountdownResult(boolean success) {
+                    // 读取操作不会触发此回调
+                }
+
+                @Override
+                public void onGetCountdownResult(int time, int[] steps) {
+                    // time<0或steps空 = 未设置/已清空
+                    if (time < 0 || steps == null || steps.length == 0) {
+                        postView("\n倒计时震动序列: 未设置/已清空");
+                        return;
+                    }
+                    // 解码步骤：索引=steps[i]&0x1F，延时=(steps[i]>>5)&0x07再×500ms
+                    StringBuilder sb = new StringBuilder();
+                    for (int i = 0; i < steps.length; i++) {
+                        int index = steps[i] & 0x1F;
+                        int delay = (steps[i] >> 5) & 0x07;
+                        if (i > 0) {
+                            sb.append(", ");
+                        }
+                        sb.append("配置").append(index).append("延时").append(delay * 500).append("ms");
+                    }
+                    postView("\n倒计时震动序列: time=" + time + "(×10min), " + steps.length + "步: " + sb);
+                }
+
+                @Override
+                public void onTestPlayResult(boolean success) {
+                    // 读取操作不会触发此回调
+                }
+            });
+        }
+
+        // ==================== 测试播放倒计时震动序列（Subcmd=0x14） ====================
+        if (id == R.id.bt_test_play_countdown) {
+            postView("\n测试播放倒计时震动序列（按KV中序列立即播放）");
+            LmAPILite.TEST_LINEAR_MOTOR_COUNTDOWN(new ILinearMotorCountdownListenerLite() {
+                @Override
+                public void onSetCountdownResult(boolean success) {
+                    // 测试播放不会触发此回调
+                }
+
+                @Override
+                public void onGetCountdownResult(int time, int[] steps) {
+                    // 测试播放不会触发此回调
+                }
+
+                @Override
+                public void onTestPlayResult(boolean success) {
+                    postView("\n测试播放倒计时震动序列结果: " + (success ? "成功（已立即播放）" : "失败"));
                 }
             });
         }

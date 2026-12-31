@@ -11,6 +11,8 @@
 | 2026-11-09 | 辉扬定制（0x81 密钥鉴权） | 新增设备密钥鉴权（0x81/0x9）、查授权状态（0x81/0xA）协议及 `IDeviceKeyAuthListenerLite` 接口；新增 DeviceKeyAuthActivity 测试页面，TestActivity 添加"密钥鉴权(0x81)"入口按钮 |
 | 2026-12-03 | 光之萤火（0x83 幸运数字 / 0x36 时间戳计数） | 新增设置/读取21个幸运数字（0x83/0x10、0x83/0x11）与获取时间戳累计计数次数（0x36/0x31）协议，详见"二、光之萤火协议"；`ILuckyNumberListenerLite`、`ITimestampCountListenerLite` 接口；LinearMotorActivity 新增幸运数字输入行+3个测试按钮，显示区固定300dp、按钮区改为可滑动防挤压 |
 | 2026-12-25 | 内部复位循环测试（0x11/0x00 + 0xF2/0x09） | **仅 demo 新增，SDK 零改动**：新增 InternalTestActivity 循环测试页（读版本号→复位→断连→扫描→重连自动循环），TestActivity 添加入口按钮，详见"三、内部复位循环测试页"；日志同步保存 `LM/internal_test.txt` |
+| 2026-12-29 | 广播通用扩展字节解析（SDK 1.8.15） | 广播厂商自定义数据尾部新增扩展字节（佰屹定制：索引8=颜色、9=圈号、10=充电状态）按广播长度渐进解析，`BleDeviceInfo`/`DeviceBean` 新增 `extByte1/2/3`（默认-1），原始值透传语义由固件定义；扫描过滤 `isNeedRing`/`getBleDeviceInfoWhenBleScan` 新增长度白名单重载（默认8/9行为不变），佰屹11字节、1.23.x 13字节等定制扩展广播可放行，详见"四、广播通用扩展字节解析" |
+| 2026-12-30 | 光之萤火倒计时震动序列（SDK 1.8.16） | 新增线性马达倒计时震动序列协议（0x83/0x12 设置：Data 1(n=0清空)或2+n字节 [0]步骤数 [1]time 10min单位 [2..]步骤编码；0x83/0x13 读取；0x83/0x14 测试播放），`SET_LINEAR_MOTOR_COUNTDOWN` / `GET_LINEAR_MOTOR_COUNTDOWN` / `TEST_LINEAR_MOTOR_COUNTDOWN` 三方法 + `ILinearMotorCountdownListenerLite` 接口（onSet/onGet/onTestPlay，步骤编码 bit4-0 索引、bit7-5 延时×500ms）；固件校验规则（索引非0、中间步延时1~7、最后步延时0、time≠0xFF）SDK 透传不校验；LinearMotorActivity 新增 time/steps 输入行与设置/清空/读取/测试播放 4 按钮，详见"二、光之萤火协议" |
 
 ---
 
@@ -457,6 +459,37 @@ public interface ILuckyNumberListenerLite {
 }
 ```
 
+**`blelibrary/src/main/java/com/lm/sdk/lmApiInter/ILinearMotorCountdownListenerLite.java`**（全文，2026-12-30 新增）：
+
+```java
+package com.lm.sdk.lmApiInter;
+
+/**
+ * 线性马达倒计时震动序列监听器（光之萤火，cmd=0x83）
+ * Subcmd=0x12设置 / 0x13读取 / 0x14测试播放
+ */
+public interface ILinearMotorCountdownListenerLite {
+    /**
+     * 设置倒计时震动序列结果
+     * @param success true-成功（返回0，已写入KV；time>0已启动倒计时 / time=0已开始播放），false-失败
+     */
+    void onSetCountdownResult(boolean success);
+
+    /**
+     * 读取倒计时震动序列结果
+     * @param time 倒计时时长，单位10min（与0x12写入值一致；倒计时进行中不回剩余时间）；-1表示无数据（步骤数n=0时仅回步骤数）
+     * @param steps 步骤编码数组，每元素为原始编码字节值0~255（bit4-0=震动配置索引，bit7-5=该步骤完成后延时，单位500ms），按实际返回个数解析
+     */
+    void onGetCountdownResult(int time, int[] steps);
+
+    /**
+     * 测试播放倒计时震动序列结果
+     * @param success true-成功（返回0，已按KV中序列立即开始播放，抢占当前震动），false-失败（如n=0或索引非法）
+     */
+    void onTestPlayResult(boolean success);
+}
+```
+
 **`blelibrary/src/main/java/com/lm/sdk/lmApiInter/ITimestampCountListenerLite.java`**（全文）：
 
 ```java
@@ -565,6 +598,63 @@ import com.lm.sdk.lmApiInter.ITimestampCountListenerLite;
     }
 
     /**
+     * 设置倒计时震动序列（光之萤火使用）
+     * Cmd: 0x83, Subcmd: 0x12
+     * Data: 1(n=0)或2+n字节：[0]步骤数n(0~20，0=清空/关闭倒计时，不带后续字节)，
+     *       [1]time倒计时时长(单位10min：1=10分钟后触发；0=设置成功后立即触发；0xFF非法)，
+     *       [2..1+n]步骤编码(bit4-0=震动配置索引1~20非0；bit7-5=该步骤完成后延时单位500ms取值1~7即0.5~3.5s，最后一步bit7-5必须为0)
+     * 固件校验：包长匹配；索引越界/0、中间步延时为0、最后步延时非0、time=0xFF → 失败不改配置（SDK不做校验直接透传）
+     * 返回Data: 1字节 [0] 0-成功（已写入KV；time>0已启动倒计时 / time=0已开始播放），1-失败
+     *
+     * @param time         倒计时时长，单位10min（n=0清空时无意义，可不传后续字节）
+     * @param steps        步骤编码数组（每元素为原始编码值：bit4-0索引、bit7-5延时；null或空=清空/关闭倒计时）
+     * @param listenerLite 回调监听器
+     */
+    public static void SET_LINEAR_MOTOR_COUNTDOWN(int time, int[] steps, ILinearMotorCountdownListenerLite listenerLite) {
+        iLinearMotorCountdownListenerLite = listenerLite;
+        int n = steps == null ? 0 : steps.length;
+        ByteBuffer buffer = ByteBuffer.allocate(2 + n); // 1字节Subcmd + 1字节n + n字节步骤（n>0时再+1字节time，见下）
+        if (n == 0) {
+            buffer.put((byte) 0x12); // Subcmd=0x12
+            buffer.put((byte) 0x00); // n=0：清空/关闭倒计时
+        } else {
+            buffer = ByteBuffer.allocate(3 + n); // 1字节Subcmd + 1字节n + 1字节time + n字节步骤
+            buffer.put((byte) 0x12); // Subcmd=0x12
+            buffer.put((byte) n); // 步骤数
+            buffer.put((byte) time); // 倒计时时长（单位10min）
+            for (int i = 0; i < n; i++) {
+                buffer.put((byte) (steps[i] & 0xFF)); // 步骤编码原样透传
+            }
+        }
+        SEND_CMD(convertToBytes(0x83, buffer.array()));
+    }
+
+    /**
+     * 读取倒计时震动序列（光之萤火使用）
+     * Cmd: 0x83, Subcmd: 0x13, Data: 空
+     * 返回Data: 1(n=0)或2+n字节：[0]当前KV步骤数n(0~20，n=0时仅回本字节)，[1]time(单位10min，与写入值一致；
+     * 倒计时进行中不回剩余时间)，[2..1+n]步骤编码（编码同0x12，最后一步bit7-5=0）
+     *
+     * @param listenerLite 回调监听器
+     */
+    public static void GET_LINEAR_MOTOR_COUNTDOWN(ILinearMotorCountdownListenerLite listenerLite) {
+        iLinearMotorCountdownListenerLite = listenerLite;
+        SEND_CMD(convertToBytes(0x83, new byte[]{0x13}));
+    }
+
+    /**
+     * 测试播放倒计时震动序列（光之萤火使用）
+     * Cmd: 0x83, Subcmd: 0x14, Data: 空
+     * 返回Data: 1字节 [0] 0-已按KV中序列立即开始播放（抢占当前震动；KV不修改、播放完不清空），1-失败（如n=0或索引非法）
+     *
+     * @param listenerLite 回调监听器
+     */
+    public static void TEST_LINEAR_MOTOR_COUNTDOWN(ILinearMotorCountdownListenerLite listenerLite) {
+        iLinearMotorCountdownListenerLite = listenerLite;
+        SEND_CMD(convertToBytes(0x83, new byte[]{0x14}));
+    }
+
+    /**
      * 获取时间戳累计计数次数（光之萤火定制）
      * Cmd: 0x36, Subcmd: 0x31, Data: 空
      * 返回Data: 1+6n：[0]套数n，每套=秒级时间戳uint32小端+累计计数次数uint16小端
@@ -632,14 +722,70 @@ LmAPILite.GET_TIMESTAMP_COUNT(new ITimestampCountListenerLite() {
         // count套数据，timestamps[i]为秒级时间戳，counts[i]为累计计数次数
     }
 });
+
+// 设置倒计时震动序列（0x83/0x12）：3步（索引3延时1s、索引5延时0.5s、索引7无延时），1小时后触发
+// 步骤编码 = (延时bit7-5 << 5) | 索引bit4-0：(1<<5)|3=0x23, (0<<5)|5=0x05, 0x07
+LmAPILite.SET_LINEAR_MOTOR_COUNTDOWN(6, new int[]{0x23, 0x05, 0x07}, new ILinearMotorCountdownListenerLite() {
+    @Override
+    public void onSetCountdownResult(boolean success) {
+        // true-成功（已写入KV；time>0已启动倒计时 / time=0已开始播放）
+    }
+
+    @Override
+    public void onGetCountdownResult(int time, int[] steps) {
+        // 设置操作不会触发此回调
+    }
+
+    @Override
+    public void onTestPlayResult(boolean success) {
+        // 设置操作不会触发此回调
+    }
+});
+// 清空/关闭倒计时：SET_LINEAR_MOTOR_COUNTDOWN(0, null, listener) → Data 仅 n=0
+
+// 读取倒计时震动序列（0x83/0x13）
+LmAPILite.GET_LINEAR_MOTOR_COUNTDOWN(new ILinearMotorCountdownListenerLite() {
+    @Override
+    public void onSetCountdownResult(boolean success) {
+        // 读取操作不会触发此回调
+    }
+
+    @Override
+    public void onGetCountdownResult(int time, int[] steps) {
+        // time：单位10min，-1表示无数据（n=0）；steps：步骤编码数组（bit4-0=索引，bit7-5=延时×500ms）
+    }
+
+    @Override
+    public void onTestPlayResult(boolean success) {
+        // 读取操作不会触发此回调
+    }
+});
+
+// 测试播放倒计时震动序列（0x83/0x14）：立即按KV中序列播放（KV不修改、播完不清空）
+LmAPILite.TEST_LINEAR_MOTOR_COUNTDOWN(new ILinearMotorCountdownListenerLite() {
+    @Override
+    public void onSetCountdownResult(boolean success) {
+        // 测试播放操作不会触发此回调
+    }
+
+    @Override
+    public void onGetCountdownResult(int time, int[] steps) {
+        // 测试播放操作不会触发此回调
+    }
+
+    @Override
+    public void onTestPlayResult(boolean success) {
+        // true-已立即播放（抢占当前震动）；false-失败（如n=0或索引非法）
+    }
+});
 ```
 
 ### 2.3 demo 修改清单
 
 | 文件 | 修改点 |
 |------|--------|
-| `app/src/main/java/com/lomo/demo/activity/LinearMotorActivity.java` | import 区新增 `ILuckyNumberListenerLite`、`ITimestampCountListenerLite`；字段区新增 `EditText etLuckyNumbers`；`onCreate` 新增 `et_lucky_numbers` 控件绑定 + 3 个按钮 `setOnClickListener`；`onClick` 新增 3 个分支（见 2.4） |
-| `app/src/main/res/layout/activity_linear_motor.xml` | ① `tv_result` 高度 `0dp+weight=1` → **固定 `300dp`**；② 按钮 ScrollView `wrap_content` → **`0dp+weight=1+fillViewport`**（占剩余空间内部滑动，防挤压显示区）；③ 新增幸运数字输入行（`et_lucky_numbers` + `bt_set_lucky_number`）；④ 新增"获取时间戳累计计数次数(0x36/0x31)"按钮行 |
+| `app/src/main/java/com/lomo/demo/activity/LinearMotorActivity.java` | import 区新增 `ILuckyNumberListenerLite`、`ITimestampCountListenerLite`、`ILinearMotorCountdownListenerLite`；字段区新增 `EditText etLuckyNumbers`、`etCountdownTime`、`etCountdownSteps`；`onCreate` 新增 `et_lucky_numbers` 控件绑定 + 3 个按钮 `setOnClickListener`，新增倒计时 2 输入框 + 4 按钮绑定；`onClick` 新增 3 个分支 + 倒计时 4 个分支（见 2.4） |
+| `app/src/main/res/layout/activity_linear_motor.xml` | ① `tv_result` 高度 `0dp+weight=1` → **固定 `300dp`**；② 按钮 ScrollView `wrap_content` → **`0dp+weight=1+fillViewport`**（占剩余空间内部滑动，防挤压显示区）；③ 新增幸运数字输入行（`et_lucky_numbers` + `bt_set_lucky_number`）；④ 新增"获取时间戳累计计数次数(0x36/0x31)"按钮行；⑤ 新增倒计时区块（`et_countdown_time`+`bt_set_countdown` 行、`et_countdown_steps`+`bt_clear_countdown` 行、`bt_get_countdown`+`bt_test_play_countdown` 行） |
 
 ### 2.4 demo 修改详情
 
@@ -724,6 +870,33 @@ if (id == R.id.bt_get_timestamp_count) {
         }
     });
 }
+
+// ==================== 设置倒计时震动序列（Subcmd=0x12）-光之萤火（2026-12-30新增，下同） ====================
+if (id == R.id.bt_set_countdown) {
+    // 输入框：et_countdown_time=倒计时时长（10min单位）；et_countdown_steps=步骤"索引,延时"扁平逗号对（如3,2,5,1,7,0=3步）
+    String timeInput = etCountdownTime.getText().toString().trim();
+    String stepsInput = etCountdownSteps.getText().toString().trim();
+    // 校验time非空、steps偶数个，解析后组编码：steps[i] = ((delay & 0x07) << 5) | (index & 0x1F)
+    // 留空steps = 清空/关闭倒计时（n=0）
+    // 调用：LmAPILite.SET_LINEAR_MOTOR_COUNTDOWN(time, steps, listener)，回调onSetCountdownResult(success)
+    // 完整实现见 LinearMotorActivity bt_set_countdown 分支
+}
+
+// ==================== 清空/关闭倒计时（Subcmd=0x12，n=0） ====================
+if (id == R.id.bt_clear_countdown) {
+    LmAPILite.SET_LINEAR_MOTOR_COUNTDOWN(0, null, listener); // 回调onSetCountdownResult(success)
+}
+
+// ==================== 读取倒计时震动序列（Subcmd=0x13） ====================
+if (id == R.id.bt_get_countdown) {
+    // 调用GET_LINEAR_MOTOR_COUNTDOWN，回调onGetCountdownResult(time, steps)：
+    // time<0或steps空 → 显示"未设置/已清空"；否则解码步骤：索引=steps[i]&0x1F，延时=(steps[i]>>5)&0x07再×500ms
+}
+
+// ==================== 测试播放倒计时震动序列（Subcmd=0x14） ====================
+if (id == R.id.bt_test_play_countdown) {
+    // 调用TEST_LINEAR_MOTOR_COUNTDOWN，回调onTestPlayResult(success)：true=已立即播放（KV不修改、播完不清空）
+}
 ```
 
 **布局关键改动**（`activity_linear_motor.xml`）：
@@ -756,14 +929,44 @@ if (id == R.id.bt_get_timestamp_count) {
                 android:layout_width="wrap_content"
                 .../>
         </LinearLayout>
+
+        <!-- 倒计时震动序列区块（2026-12-30新增）：time输入行 + steps输入行 + 读取/测试播放行 -->
+        <LinearLayout ... android:orientation="horizontal" android:gravity="center_vertical">
+            <EditText
+                android:id="@+id/et_countdown_time"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                ...
+                android:inputType="number"/>
+            <Button
+                android:id="@+id/bt_set_countdown"
+                android:layout_width="wrap_content"
+                .../>
+        </LinearLayout>
+        <LinearLayout ... android:orientation="horizontal" android:gravity="center_vertical">
+            <EditText
+                android:id="@+id/et_countdown_steps"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                ...
+                android:inputType="text"/>
+            <Button
+                android:id="@+id/bt_clear_countdown"
+                android:layout_width="wrap_content"
+                .../>
+        </LinearLayout>
+        <LinearLayout ... android:orientation="horizontal">
+            <Button android:id="@+id/bt_get_countdown" .../>
+            <Button android:id="@+id/bt_test_play_countdown" .../>
+        </LinearLayout>
 ```
 
-> 注意：输入框内容含逗号，必须使用默认 `inputType="text"`，禁止 `inputType="number"`。
+> 注意：输入框内容含逗号，必须使用默认 `inputType="text"`，禁止 `inputType="number"`（`et_countdown_time` 为纯数字可用 `number`）。
 
 ### 2.5 移植步骤
 
-1. **SDK 层**：按"2.1 SDK 依赖清单"同步 2 个监听器接口（新增）和 `LmAPILite.java`（5 处修改），重新编译 blelibrary 并替换项目中的 SDK 依赖。
-2. **调用层**：按"2.2 SDK 调用示例"直接调用 `SET_LUCKY_NUMBERS()` / `GET_LUCKY_NUMBERS()` / `GET_TIMESTAMP_COUNT()` 并实现回调，无需 UI。
+1. **SDK 层**：按"2.1 SDK 依赖清单"同步 3 个监听器接口（新增，含 `ILinearMotorCountdownListenerLite`）和 `LmAPILite.java`（修改），重新编译 blelibrary 并替换项目中的 SDK 依赖。
+2. **调用层**：按"2.2 SDK 调用示例"直接调用 `SET_LUCKY_NUMBERS()` / `GET_LUCKY_NUMBERS()` / `GET_TIMESTAMP_COUNT()` / `SET_LINEAR_MOTOR_COUNTDOWN()` / `GET_LINEAR_MOTOR_COUNTDOWN()` / `TEST_LINEAR_MOTOR_COUNTDOWN()` 并实现回调，无需 UI。
 3. **（可选）测试页面**：按"2.3/2.4"在现有 0x83 测试页追加输入行、按钮与布局调整（Manifest 已配置 `windowSoftInputMode` 的页面无需额外配置）。
 
 ---
@@ -1330,3 +1533,115 @@ if (msg.what == 101) {
 2. 按"3.3"修改 AndroidManifest、activity_test.xml、TestActivity（含 **d 项自动重连抑制**，不做的会导致测试页与主页面同时发起连接）。
 3. 无 SDK 依赖变更；`GET_VERSION` / `RESET_RESTART` 为 SDK 既有方法，若项目 SDK 版本较旧请先确认这两个方法存在。
 4. 日志文件输出到应用内部存储 `LM/internal_test.txt`（`ImageSaverUtil` 追加模式）。
+
+## 四、广播通用扩展字节解析（SDK 1.8.15）
+
+### 4.1 功能说明
+
+广播厂商自定义数据原 8 字节（字节0 充电/绑定/协议版本 bit 位 + 字节1 固定 0xFF + 字节2-7 MAC），佰屹定制固件尾部追加 3 字节：
+
+| 广播索引 | 佰屹定制含义 | BleDeviceInfo 字段 |
+|---------|------------|-------------------|
+| 8 | 颜色 | `extByte1` |
+| 9 | 圈号 | `extByte2` |
+| 10 | 充电状态 | `extByte3` |
+
+- **通用字段设计**：SDK 只透传原始值（0~255），**语义不写死**——不同固件对同一字节的定义可能不同，由 App 自行解释
+- **默认值 -1**：表示广播中不存在该字节（0 是合法广播值，用 0 会混淆）；老固件 8 字节广播三个字段全为 -1
+- **渐进解析**：按实际广播长度解析（`length>8` 取索引8、`>9` 取索引9、`>10` 取索引10），长度不够自动跳过，无越界风险
+- **兼容性**：老固件/老 App 行为完全不变；扫描过滤 `isNeedRing` 已**长度参数化**（见 4.2），老签名默认放行 8/9 字节行为不变，定制固件的扩展广播（如佰屹 11 字节）通过长度参数放行
+- **链路**：扫描回调 → `LogicalApi.getBleDeviceInfoWhenBleScan(device, rssi, bytes, 长度白名单...)` → `isNeedRing(bytes, validLengths)` 过滤 → `getBleDeviceInfo`（内部调 `BluetoothState.getInfoByByte` 解析并透传）→ App
+
+### 4.2 SDK 修改清单（其他项目需同步的 SDK 修改）
+
+| 文件 | 改动 |
+|------|------|
+| `blelibrary/src/main/java/com/lm/sdk/mode/BleDeviceInfo.java` | 新增 `extByte1/extByte2/extByte3`（private int，默认 -1）+ getter/setter |
+| `blelibrary/src/main/java/com/lm/sdk/utils/BluetoothState.java` | ① `getInfoByByte` 在 `return bean` 前追加渐进解析（既有解析零改动）② `isNeedRing` 新增长度白名单重载（原签名保留并委托，默认 8/9 行为不变） |
+| `blelibrary/src/main/java/com/lm/sdk/LogicalApi.java` | ① `getBleDeviceInfo` 的 bean1 拷贝块追加 extByte1/2/3 透传（不加会丢扩展值）② `getBleDeviceInfoWhenBleScan` 新增 `int... validLengths` 重载 |
+| `blelibrary/build.gradle` | versionCode 95 / versionName 1.8.15 |
+
+`getInfoByByte` 追加的解析代码：
+
+```java
+//通用扩展字节按实际广播长度渐进解析，长度不够自动跳过（老固件8字节时全部为默认-1）
+//语义不写死在SDK：原始值透传，含义由固件定义（佰屹定制当前定义：8=颜色、9=圈号、10=充电状态）
+if (bytes.length > 8) {
+    bean.setExtByte1(bytes[8] & 0xFF);
+}
+if (bytes.length > 9) {
+    bean.setExtByte2(bytes[9] & 0xFF);
+}
+if (bytes.length > 10) {
+    bean.setExtByte3(bytes[10] & 0xFF);
+}
+```
+
+`isNeedRing` 长度参数化重载（原 `isNeedRing(byte[])` 保留，委托新重载并默认 8/9）：
+
+```java
+public static boolean isNeedRing(byte[] scanRecord, int... validLengths) {
+    byte[] bytes = ParseLeAdvData.adv_report_parse(ParseLeAdvData.BLE_GAP_AD_TYPE_MANUFACTURER_SPECIFIC_DATA, scanRecord);
+    if (bytes == null || bytes.length < 2) {
+        return false;
+    }
+    String hexString = ConvertUtils.bytes2HexString(bytes);
+    if (!"FF".equals(hexString.substring(2, 4))) {
+        return false;
+    }
+    for (int len : validLengths) {
+        if (bytes.length == len) {
+            return true;
+        }
+    }
+    return false;
+}
+```
+
+### 4.3 demo 修改清单
+
+| 文件 | 改动 |
+|------|------|
+| `app/.../adapter/DeviceBean.java` | 新增同名 3 字段（默认 -1）+ getter/setter + toString 追加；**writeToParcel/构造读取不动**（与既有扩展字段一致，不参与 Parcel） |
+| `app/.../activity/MainActivity.java` | 扫描回调 deviceBean.setXXX 区块追加 3 行拷贝 |
+
+```java
+// MainActivity 扫描回调（deviceBean.setSystemBind 之后）
+//通用扩展字节透传（佰屹定制当前定义：1=颜色、2=圈号、3=充电状态，老固件为默认-1）
+deviceBean.setExtByte1(bleDeviceInfo.getExtByte1());
+deviceBean.setExtByte2(bleDeviceInfo.getExtByte2());
+deviceBean.setExtByte3(bleDeviceInfo.getExtByte3());
+```
+
+### 4.4 App 调用示例
+
+```java
+// 老客户/基础固件：不传长度，默认放行 8/9 字节，行为与旧版本一致
+BleDeviceInfo info = LogicalApi.getBleDeviceInfoWhenBleScan(device, rssi, scanRecord);
+
+// 佰屹定制固件：只传定制广播长度 11
+BleDeviceInfo infoBy = LogicalApi.getBleDeviceInfoWhenBleScan(device, rssi, scanRecord, 11);
+
+// 1.23.x 定制固件（录音时间戳扩展到字节12）：只传 13
+BleDeviceInfo info123 = LogicalApi.getBleDeviceInfoWhenBleScan(device, rssi, scanRecord, 13);
+
+if (infoBy != null && infoBy.getExtByte1() != -1) {
+    int color = infoBy.getExtByte1();  // 佰屹定制固件：颜色
+}
+```
+
+**新老固件混用场景**：如果定制用户的 App 需要同时扫描基础固件戒指（8/9 字节）和自家定制固件戒指，把两者的长度一起传入即可，例如佰屹混用：
+
+```java
+// 基础 8/9 字节 + 佰屹定制 11 字节，三种广播都能通过过滤
+BleDeviceInfo info = LogicalApi.getBleDeviceInfoWhenBleScan(device, rssi, scanRecord, 8, 9, 11);
+```
+
+> 注意：混用传参后 `extByte1/2/3` 需按实际广播长度区分含义——8/9 字节广播是基础固件（extByte 全为 -1），11 字节广播才是佰屹定制（颜色/圈号/充电状态），App 侧用 `getExtByte1() != -1` 判断是否为定制固件戒指。
+
+### 4.5 移植步骤
+
+1. 按表 4.2 同步 SDK 三处 Java 改动 + 升版本号（无 native/C 层改动）。
+2. 按表 4.3 同步 demo 两处改动。
+3. 验证：老固件（8 字节广播）解析结果与旧版本一致、extByte 全为 -1；新固件广播 extByte1 取到颜色值。
+4. 编译由程序员手工执行。
